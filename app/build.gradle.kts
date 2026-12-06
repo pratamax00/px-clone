@@ -7,7 +7,6 @@ plugins {
 android {
     namespace = "com.pratamax.pxclone"
     compileSdk = 35
-    ndkVersion = "29.0.13846066"
 
     defaultConfig {
         applicationId = "com.pratamax.pxclone"
