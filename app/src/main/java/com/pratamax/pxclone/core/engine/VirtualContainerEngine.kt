@@ -18,7 +18,8 @@ data class VirtualCloneItem(
     val userId: Int,
     val cloneNumber: Int,
     val label: String,
-    val isRunning: Boolean
+    val isRunning: Boolean,
+    val hasGms: Boolean = false
 ) {
     val instanceKey: String get() = "$packageName#$userId"
 }
@@ -51,6 +52,7 @@ class VirtualContainerEngine(private val context: Context) {
                 }.getOrElse { pkg }
 
                 val running = isCloneRunning(pkg, uid)
+                val gmsActive = runCatching { GmsCore.isInstalledGoogleService(uid) }.getOrDefault(false)
 
                 result.add(
                     VirtualCloneItem(
@@ -58,7 +60,8 @@ class VirtualContainerEngine(private val context: Context) {
                         userId = uid,
                         cloneNumber = nextNum,
                         label = label,
-                        isRunning = running
+                        isRunning = running,
+                        hasGms = gmsActive
                     )
                 )
             }
@@ -107,6 +110,7 @@ class VirtualContainerEngine(private val context: Context) {
     suspend fun cloneInstalledApp(
         packageName: String,
         count: Int,
+        enableGms: Boolean = false,
         onStep: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
@@ -137,6 +141,9 @@ class VirtualContainerEngine(private val context: Context) {
                     if (!res.success) {
                         throw IllegalStateException(res.msg ?: "Gagal klon $packageName di slot #$candidateUserId")
                     }
+                    if (enableGms && !isGmsInstalled(candidateUserId)) {
+                        runCatching { GmsCore.installGApps(candidateUserId) }
+                    }
                     created++
                     DiagnosticLogger.log("VCLONE", "Berhasil klon $packageName ke slot #$candidateUserId")
                 }
@@ -149,6 +156,7 @@ class VirtualContainerEngine(private val context: Context) {
     suspend fun cloneFromApkUri(
         apkUri: Uri,
         count: Int,
+        enableGms: Boolean = false,
         onStep: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
@@ -186,6 +194,9 @@ class VirtualContainerEngine(private val context: Context) {
                         }
                         if (!res.success) {
                             throw IllegalStateException(res.msg ?: "Gagal impor APK ke slot #$candidateUserId")
+                        }
+                        if (enableGms && !isGmsInstalled(candidateUserId)) {
+                            runCatching { GmsCore.installGApps(candidateUserId) }
                         }
                         created++
                         DiagnosticLogger.log("VCLONE", "Berhasil impor $pkgName ke slot #$candidateUserId")

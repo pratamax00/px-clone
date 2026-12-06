@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.pratamax.pxclone.core.engine.AppSystemActions
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.engine.VirtualContainerEngine
@@ -92,7 +91,6 @@ fun PxCloneApp(
     repository: AppRepository,
     store: PxStore,
     updater: GitHubUpdater,
-    systemActions: AppSystemActions,
     virtualEngine: VirtualContainerEngine
 ) {
     val context = LocalContext.current
@@ -121,7 +119,6 @@ fun PxCloneApp(
     var floatingDownloadProgress by remember { mutableFloatStateOf(0f) }
 
     val gmsSupported = remember { virtualEngine.isGmsSupported() }
-    var gmsInstalled by remember { mutableStateOf(virtualEngine.isGmsInstalled()) }
     var gmsComponents by remember { mutableStateOf<List<VirtualCloneItem>>(emptyList()) }
     var isGmsBusy by remember { mutableStateOf(false) }
 
@@ -165,21 +162,22 @@ fun PxCloneApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?) {
+    fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?, enableGms: Boolean) {
         scope.launch {
             cloningBannerText = "Menyiapkan 1/$count klon ${app.label}..."
             val result = if (externalUri != null) {
-                virtualEngine.cloneFromApkUri(externalUri, count) { cur, tot ->
+                virtualEngine.cloneFromApkUri(externalUri, count, enableGms) { cur, tot ->
                     cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
                 }
             } else {
-                virtualEngine.cloneInstalledApp(app.packageName, count) { cur, tot ->
+                virtualEngine.cloneInstalledApp(app.packageName, count, enableGms) { cur, tot ->
                     cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
                 }
             }
             cloningBannerText = null
             result.onSuccess { created ->
                 virtualClones = virtualEngine.listClones()
+                gmsComponents = virtualEngine.listGmsComponents()
                 route = PxRoute.DASHBOARD
                 showToast("Berhasil menambahkan $created klon ${app.label}")
             }.onFailure { err ->
@@ -442,27 +440,7 @@ fun PxCloneApp(
                             settings = snapshot.settings,
                             updater = updater,
                             gmsSupported = gmsSupported,
-                            gmsInstalled = gmsInstalled,
                             gmsComponents = gmsComponents,
-                            isGmsBusy = isGmsBusy,
-                            onToggleGms = { enable ->
-                                isGmsBusy = true
-                                scope.launch {
-                                    val res = virtualEngine.toggleGms(enable)
-                                    isGmsBusy = false
-                                    res.onSuccess { active ->
-                                        gmsInstalled = active
-                                        refreshVirtualClones()
-                                        showToast(
-                                            if (active) "Layanan Google Play (GMS) berhasil dipasang"
-                                            else "Layanan Google Play (GMS) dihapus dari ruang virtual"
-                                        )
-                                    }.onFailure { err ->
-                                        DiagnosticLogger.log("GMS", err.message ?: "Gagal konfigurasi GMS")
-                                        showToast(err.message ?: "Gagal mengatur GMS")
-                                    }
-                                }
-                            },
                             onUpdateSettings = { newSettings ->
                                 persistSnapshot(snapshot.copy(settings = newSettings))
                             },
@@ -497,41 +475,67 @@ fun PxCloneApp(
         BatchCloneDialog(
             app = app,
             repository = repository,
+            gmsSupported = gmsSupported,
+            defaultEnableGms = snapshot.settings.defaultGmsForNewClones,
             onDismiss = {
                 selectedAppForBatch = null
                 selectedExternalApkUri = null
             },
-            onConfirm = { count ->
+            onConfirm = { count, enableGms ->
                 val extUri = selectedExternalApkUri
                 selectedAppForBatch = null
                 selectedExternalApkUri = null
-                runVirtualClone(app, count, extUri)
+                runVirtualClone(app, count, extUri, enableGms)
             }
         )
     }
 
     selectedCloneForMenu?.let { item ->
-        val currentMeta = snapshot.cloneMeta[item.instanceKey] ?: CloneMeta(packageName = item.instanceKey)
+        val latestItem = virtualClones.find { it.instanceKey == item.instanceKey } ?: item
+        val currentMeta = snapshot.cloneMeta[latestItem.instanceKey] ?: CloneMeta(packageName = latestItem.instanceKey)
         CloneMenuSheet(
-            app = item,
+            app = latestItem,
             meta = currentMeta,
             folders = snapshot.folders,
+            gmsSupported = gmsSupported,
+            isGmsBusy = isGmsBusy,
             onDismiss = { selectedCloneForMenu = null },
             onUpdateMeta = { updatedMeta ->
                 val newMap = snapshot.cloneMeta.toMutableMap().apply {
-                    put(item.instanceKey, updatedMeta)
+                    put(latestItem.instanceKey, updatedMeta)
                 }
                 persistSnapshot(snapshot.copy(cloneMeta = newMap))
             },
+            onToggleCloneGms = { enable ->
+                isGmsBusy = true
+                scope.launch {
+                    val res = virtualEngine.toggleGms(enable, latestItem.userId)
+                    isGmsBusy = false
+                    res.onSuccess { active ->
+                        refreshVirtualClones()
+                        showToast(
+                            if (active) "GMS dipasang untuk ${latestItem.label} (#${latestItem.cloneNumber})"
+                            else "GMS dimatikan untuk ${latestItem.label} (#${latestItem.cloneNumber})"
+                        )
+                    }.onFailure { err ->
+                        DiagnosticLogger.log("GMS", err.message ?: "Gagal mengatur GMS")
+                        showToast(err.message ?: "Gagal mengatur GMS")
+                    }
+                }
+            },
             onClonePlusOne = {
-                val hostItem = hostApps.find { it.packageName == item.packageName }
+                val hostItem = hostApps.find { it.packageName == latestItem.packageName }
                 if (hostItem != null) {
-                    runVirtualClone(hostItem, 1, null)
+                    runVirtualClone(hostItem, 1, null, snapshot.settings.defaultGmsForNewClones)
                 } else {
                     scope.launch {
-                        virtualEngine.cloneInstalledApp(item.packageName, 1)
+                        virtualEngine.cloneInstalledApp(
+                            latestItem.packageName,
+                            1,
+                            snapshot.settings.defaultGmsForNewClones
+                        )
                         refreshVirtualClones()
-                        showToast("Berhasil menambahkan +1 klon ${item.label}")
+                        showToast("Berhasil menambahkan +1 klon ${latestItem.label}")
                     }
                 }
             },

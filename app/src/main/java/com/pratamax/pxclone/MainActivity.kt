@@ -7,7 +7,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.pratamax.pxclone.core.engine.AppSystemActions
 import com.pratamax.pxclone.core.engine.VirtualContainerEngine
 import com.pratamax.pxclone.core.storage.PxStore
 import com.pratamax.pxclone.core.updater.GitHubUpdater
@@ -31,7 +30,6 @@ class MainActivity : ComponentActivity() {
         val repository = AppRepository(appCtx)
         val store = PxStore(appCtx)
         val updater = GitHubUpdater(appCtx)
-        val systemActions = AppSystemActions(appCtx)
         val virtualEngine = VirtualContainerEngine(appCtx)
 
         setContent {
@@ -40,7 +38,6 @@ class MainActivity : ComponentActivity() {
                     repository = repository,
                     store = store,
                     updater = updater,
-                    systemActions = systemActions,
                     virtualEngine = virtualEngine
                 )
             }

@@ -10,7 +10,7 @@ Aturan bisnis yang berlaku pada kode PX-Clone saat ini. Setiap aturan diverifika
 - **Dashboard klon (`VirtualContainerEngine.kt`)**:
   - Seluruh paket yang memenuhi `GmsCore.isGoogleAppOrService(pkg)` (Play Services, GSF, Play Store, ConfigUpdater, dll.) **wajib disembunyikan** dari `listClones()` agar Home Dashboard bersih.
   - Paket GMS terpasang tetap ditampilkan di tempat khusus melalui `listGmsComponents()` pada dialog **Komponen GMS Terpasang** di `SettingsScreen.kt`.
-- **Cakupan GMS**: `toggleGms()` dan `isGmsInstalled()` saat ini bekerja pada `userId = 0`. Penerapan GMS untuk `userId > 0` **perlu konfirmasi**.
+- **Cakupan GMS**: pilihan GMS dapat ditentukan saat membuat klon di `BatchCloneDialog` (nilai awal mengikuti `settings.defaultGmsForNewClones`) dan diubah per-klon kapan saja di `CloneMenuSheet` (`toggleGms(enable, app.userId)`).
 
 ## 2. Aturan Penomoran & Slot Klon
 

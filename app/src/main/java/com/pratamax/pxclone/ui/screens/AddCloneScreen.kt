@@ -37,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -299,10 +301,13 @@ private fun InstallableAppRow(
 fun BatchCloneDialog(
     app: InstalledAppItem,
     repository: AppRepository,
+    gmsSupported: Boolean,
+    defaultEnableGms: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit
+    onConfirm: (Int, Boolean) -> Unit
 ) {
     var countText by remember { mutableStateOf("1") }
+    var enableGms by remember(defaultEnableGms) { mutableStateOf(defaultEnableGms && gmsSupported) }
     val count = countText.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
     val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = app.packageName) {
@@ -402,6 +407,50 @@ fun BatchCloneDialog(
                     }
                 }
 
+                if (gmsSupported) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        color = PxColors.Background,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, PxColors.Border),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { enableGms = !enableGms }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Dukungan Google Play (GMS)",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PxColors.TextPrimary
+                                )
+                                Text(
+                                    text = "Aktifkan jika butuh Login Google (bisa diubah nanti)",
+                                    fontSize = 11.sp,
+                                    color = PxColors.TextMuted
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Switch(
+                                checked = enableGms,
+                                onCheckedChange = { enableGms = it },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = PxColors.OnPrimary,
+                                    checkedTrackColor = PxColors.Primary,
+                                    uncheckedThumbColor = PxColors.TextMuted,
+                                    uncheckedTrackColor = PxColors.SurfaceElevated,
+                                    uncheckedBorderColor = Color.Transparent
+                                )
+                            )
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Row(
@@ -414,7 +463,7 @@ fun BatchCloneDialog(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
-                        onClick = { onConfirm(count) },
+                        onClick = { onConfirm(count, enableGms) },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PxColors.Primary,

@@ -2,6 +2,11 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.6] — 2026-12-07
+- **GMS Fleksibel Per-Klon:** Tambah switch **Dukungan Google Play (GMS)** saat membuat klon (`BatchCloneDialog`) dan opsi edit GMS per-klon di menu `⋮` (`CloneMenuSheet`), sementara switch di Setelan menjadi **Default GMS untuk Klon Baru**.
+- **Notifikasi Update Floating Gaya MuseBox:** Banner pembaruan kini tampil rapi tepat di bawah header `PX-CLONE` tanpa menutupi judul, lengkap dengan ukuran APK (MB), ring progres melingkar, dan garis progres tipis di tepi bawah.
+- **Pembersihan Kode Legacy:** Menghapus sisa `CloneRequest` dan `AppSystemActions` dari era Static Cloner di `CloneEngine.kt`.
+
 ## [v0.2.5] — 2026-12-07
 - **Logo Geometris `PX` Baru:** Redesign ikon & Splash Screen menjadi monogram geometris tebal dengan potongan presisi `X` beraksen perak `#D4D4D8` di atas latar AMOLED hitam pekat `#000000`.
 

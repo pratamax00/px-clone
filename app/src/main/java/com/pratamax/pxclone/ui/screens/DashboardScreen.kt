@@ -4,10 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -57,6 +57,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -168,6 +169,26 @@ fun DashboardScreen(
                         tint = if (isVaultMode) PxColors.RunningGreen else PxColors.TextSecondary,
                         onClick = onVaultToggle
                     )
+                }
+            }
+
+            // MuseBox-style in-app floating update card right below header
+            AnimatedVisibility(
+                visible = floatingUpdate != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                floatingUpdate?.let { release ->
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FloatingUpdateBanner(
+                            release = release,
+                            isDownloading = isDownloadingUpdate,
+                            progress = downloadProgress,
+                            onInstallClick = { onInstallFloatingUpdate(release) },
+                            onDismiss = onDismissFloatingUpdate
+                        )
+                    }
                 }
             }
 
@@ -324,27 +345,6 @@ fun DashboardScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // In-App Floating Update Notification Pill
-        AnimatedVisibility(
-            visible = floatingUpdate != null,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 10.dp)
-        ) {
-            floatingUpdate?.let { release ->
-                FloatingUpdateBanner(
-                    release = release,
-                    isDownloading = isDownloadingUpdate,
-                    progress = downloadProgress,
-                    onInstallClick = { onInstallFloatingUpdate(release) },
-                    onDismiss = onDismissFloatingUpdate
-                )
             }
         }
 
@@ -734,119 +734,153 @@ private fun FloatingUpdateBanner(
     onInstallClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val sizeMb = remember(release.apkSizeBytes) {
+        if (release.apkSizeBytes > 0L) {
+            String.format("%.1f MB", release.apkSizeBytes / (1024f * 1024f))
+        } else {
+            "APK rilis"
+        }
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF161616),
-        shape = RoundedCornerShape(22.dp),
-        border = BorderStroke(1.dp, Color(0xFF2E2E2E)),
-        shadowElevation = 10.dp
+        color = Color(0xFF141414),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, Color(0xFF2A2A2A))
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF242424)),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                if (isDownloading) {
-                    CircularProgressIndicator(
-                        progress = { progress.coerceIn(0.05f, 1f) },
-                        modifier = Modifier.size(28.dp),
-                        color = PxColors.RunningGreen,
-                        trackColor = Color(0xFF333333),
-                        strokeWidth = 2.5.dp
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Rounded.SystemUpdate,
-                        contentDescription = null,
-                        tint = PxColors.Primary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(10.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (isDownloading) "Mengunduh ${release.tagName}..." else "Pembaruan ${release.tagName} Tersedia",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PxColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (isDownloading) {
-                        "Progres ${(progress * 100).toInt()}% • Siap pasang otomatis"
-                    } else {
-                        "Ketuk Perbarui untuk update langsung"
-                    },
-                    fontSize = 11.sp,
-                    color = PxColors.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            if (!isDownloading) {
-                Surface(
-                    modifier = Modifier
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable(onClick = onInstallClick),
-                    color = PxColors.Primary,
-                    shape = RoundedCornerShape(999.dp)
+                Box(
+                    modifier = Modifier.size(42.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "Perbarui",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PxColors.OnPrimary
+                    if (isDownloading) {
+                        CircularProgressIndicator(
+                            progress = { progress.coerceIn(0.05f, 1f) },
+                            modifier = Modifier.size(40.dp),
+                            color = PxColors.Primary,
+                            trackColor = Color(0xFF2A2A2A),
+                            strokeWidth = 2.5.dp
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF1F1F1F)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.SystemUpdate,
+                                contentDescription = null,
+                                tint = PxColors.Primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (isDownloading) {
+                        Icon(
+                            imageVector = Icons.Rounded.SystemUpdate,
+                            contentDescription = null,
+                            tint = PxColors.TextPrimary,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Tutup",
-                        tint = PxColors.TextMuted,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            } else {
-                Surface(
-                    color = Color(0xFF242424),
-                    shape = RoundedCornerShape(999.dp)
-                ) {
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "${(progress * 100).toInt()}%",
-                        fontSize = 11.sp,
+                        text = if (isDownloading) "Mengunduh pembaruan..." else "Pembaruan tersedia",
+                        fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = PxColors.RunningGreen,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        color = PxColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = if (isDownloading) {
+                            "PX-Clone ${release.tagName} • ${(progress * 100).toInt()}%"
+                        } else {
+                            "PX-Clone ${release.tagName} • $sizeMb"
+                        },
+                        fontSize = 12.sp,
+                        color = PxColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                if (!isDownloading) {
+                    Surface(
+                        modifier = Modifier
+                            .height(32.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onInstallClick),
+                        color = PxColors.Primary,
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Perbarui",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = PxColors.OnPrimary
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = "Tutup",
+                            tint = PxColors.TextMuted,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                } else {
+                    Surface(
+                        color = Color(0xFF242424),
+                        shape = RoundedCornerShape(999.dp)
+                    ) {
+                        Text(
+                            text = "${(progress * 100).toInt()}%",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextPrimary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+
+            if (isDownloading) {
+                LinearProgressIndicator(
+                    progress = { progress.coerceIn(0.02f, 1f) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.5.dp),
+                    color = PxColors.Primary,
+                    trackColor = Color(0xFF222222)
+                )
             }
         }
     }

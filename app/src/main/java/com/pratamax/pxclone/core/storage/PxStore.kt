@@ -62,7 +62,8 @@ data class PxSettings(
     val hideRoot: Boolean = true,
     val bgNotification: Boolean = false,
     val keepAlive: Boolean = false,
-    val allowScreenshot: Boolean = false
+    val allowScreenshot: Boolean = false,
+    val defaultGmsForNewClones: Boolean = false
 )
 
 @Immutable
@@ -143,6 +144,7 @@ class PxStore(context: Context) {
                 put("bgNotification", s.bgNotification)
                 put("keepAlive", s.keepAlive)
                 put("allowScreenshot", s.allowScreenshot)
+                put("defaultGmsForNewClones", s.defaultGmsForNewClones)
             }
         )
         return root.toString(2)
@@ -198,7 +200,8 @@ class PxStore(context: Context) {
             hideRoot = sObj.optBoolean("hideRoot", true),
             bgNotification = sObj.optBoolean("bgNotification", false),
             keepAlive = sObj.optBoolean("keepAlive", false),
-            allowScreenshot = sObj.optBoolean("allowScreenshot", false)
+            allowScreenshot = sObj.optBoolean("allowScreenshot", false),
+            defaultGmsForNewClones = sObj.optBoolean("defaultGmsForNewClones", false)
         )
 
         PxSnapshot(

@@ -58,8 +58,11 @@ fun CloneMenuSheet(
     app: VirtualCloneItem,
     meta: CloneMeta,
     folders: List<String>,
+    gmsSupported: Boolean,
+    isGmsBusy: Boolean,
     onDismiss: () -> Unit,
     onUpdateMeta: (CloneMeta) -> Unit,
+    onToggleCloneGms: (Boolean) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
     onStopClone: () -> Unit,
@@ -181,6 +184,22 @@ fun CloneMenuSheet(
             SectionLabel("KINERJA & RESET")
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
+                    SheetOptionRow(
+                        title = "Layanan Google Play (GMS)",
+                        trailing = when {
+                            !gmsSupported -> "Tidak tersedia"
+                            isGmsBusy -> "Memproses..."
+                            app.hasGms -> "Aktif"
+                            else -> "Mati"
+                        }
+                    ) {
+                        if (!gmsSupported) {
+                            onMessage("Perangkat tidak memiliki paket GMS yang didukung")
+                        } else if (!isGmsBusy) {
+                            onToggleCloneGms(!app.hasGms)
+                        }
+                    }
+                    SheetDivider()
                     SheetOptionRow(
                         title = "ID Perangkat",
                         trailing = meta.deviceIdentity?.model?.substringBefore(" (") ?: "Acak / Default"

@@ -66,10 +66,7 @@ fun SettingsScreen(
     settings: PxSettings,
     updater: GitHubUpdater,
     gmsSupported: Boolean,
-    gmsInstalled: Boolean,
     gmsComponents: List<VirtualCloneItem>,
-    isGmsBusy: Boolean,
-    onToggleGms: (Boolean) -> Unit,
     onUpdateSettings: (PxSettings) -> Unit,
     onResetSettings: () -> Unit,
     onExportBackup: () -> Unit,
@@ -162,27 +159,28 @@ fun SettingsScreen(
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Column {
                 SettingToggleRowItem(
-                    title = "Layanan Google Play (GMS)",
-                    subtitle = when {
-                        !gmsSupported -> "GMS tidak tersedia di perangkat ini"
-                        isGmsBusy -> "Memproses layanan Google Play..."
-                        gmsInstalled -> "Terpasang — Login Google & Play Games aktif"
-                        else -> "Belum dipasang — Aktifkan untuk Login Google"
+                    title = "Default GMS untuk Klon Baru",
+                    subtitle = if (!gmsSupported) {
+                        "GMS tidak tersedia di perangkat ini"
+                    } else if (settings.defaultGmsForNewClones) {
+                        "Aktif — Opsi GMS otomatis dipilih saat buat klon baru"
+                    } else {
+                        "Mati — Klon baru dibuat ringan tanpa GMS (bisa diubah per klon)"
                     },
-                    checked = gmsInstalled,
+                    checked = settings.defaultGmsForNewClones && gmsSupported,
                     onCheckedChange = { enable ->
                         if (!gmsSupported) {
                             onAction("Perangkat tidak memiliki paket GMS yang didukung")
-                        } else if (!isGmsBusy) {
-                            onToggleGms(enable)
+                        } else {
+                            onUpdateSettings(settings.copy(defaultGmsForNewClones = enable))
                         }
                     },
                     onInfoClick = {
-                        infoDialogContent = "Layanan Google Play (GMS)" to
-                            "Memasang layanan Google Play Services ke dalam ruang virtual PX-Clone agar aplikasi dan game yang memakai Login Google / Play Games dapat berjalan lancar. Paket sistem GMS disembunyikan otomatis dari Home Dashboard agar tetap rapi."
+                        infoDialogContent = "Default GMS untuk Klon Baru" to
+                            "Menentukan apakah pilihan Google Play Services (GMS) otomatis aktif saat kamu membuat klon baru. Kamu tetap bisa mengaktifkan atau mematikan GMS secara individual di menu opsi (⋮) tiap klon."
                     }
                 )
-                if (gmsInstalled || gmsComponents.isNotEmpty()) {
+                if (gmsComponents.isNotEmpty()) {
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
                     SettingNavRowItem(
                         title = "Komponen GMS Terpasang",

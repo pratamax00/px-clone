@@ -45,6 +45,7 @@ Diverifikasi dari `app/src/main/java/com/pratamax/pxclone/core/storage/PxStore.k
 | `bgNotification` | `Boolean` | `false` | `ClientConfiguration.isEnableDaemonService()`. |
 | `keepAlive` | `Boolean` | `false` | Preferensi tetap aktif (belum terhubung ke service). |
 | `allowScreenshot` | `Boolean` | `false` | `ClientConfiguration.isDisableFlagSecure()`. |
+| `defaultGmsForNewClones` | `Boolean` | `false` | Default switch GMS pada dialog pembuatan klon baru. |
 
 ## 3. Format Backup `.pxclone`
 
