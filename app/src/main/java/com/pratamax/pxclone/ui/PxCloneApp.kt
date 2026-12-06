@@ -134,6 +134,7 @@ fun PxCloneApp(repository: AppRepository) {
     var route by remember { mutableStateOf(PxRoute.DASHBOARD) }
     var apps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
     var isSplashVisible by remember { mutableStateOf(true) }
+    var isLoadingApps by remember { mutableStateOf(true) }
 
     var dashboardSearch by remember { mutableStateOf("") }
     var addSearch by remember { mutableStateOf("") }
@@ -148,9 +149,10 @@ fun PxCloneApp(repository: AppRepository) {
 
     LaunchedEffect(Unit) {
         val loadedDeferred = async { repository.loadInstalledApps() }
-        delay(600L)
-        apps = loadedDeferred.await()
+        delay(450L)
         isSplashVisible = false
+        apps = loadedDeferred.await()
+        isLoadingApps = false
     }
 
     val clonedApps by remember(apps, dashboardSearch) {
@@ -231,13 +233,14 @@ fun PxCloneApp(repository: AppRepository) {
                     when (currentRoute) {
                         PxRoute.DASHBOARD -> DashboardScreen(
                             clones = clonedApps,
+                            isLoading = isLoadingApps,
                             folderCount = folders.size,
                             searchQuery = dashboardSearch,
                             onSearchChange = { dashboardSearch = it },
                             repository = repository,
                             onAddFolder = { showCreateFolderDialog = true },
                             onBoostClick = {
-                                scope.launch { snackbarHostState.showSnackbar("Cache sementara dibersihkan") }
+                                scope.launch { snackbarHostState.showSnackbar("Aplikasi klon aktif dihentikan") }
                             },
                             onAddCloneClick = { route = PxRoute.ADD_CLONE },
                             onSettingsClick = { route = PxRoute.SETTINGS },
@@ -248,6 +251,7 @@ fun PxCloneApp(repository: AppRepository) {
 
                         PxRoute.ADD_CLONE -> AddCloneScreen(
                             apps = filteredInstallableApps,
+                            isLoading = isLoadingApps,
                             userCount = userAppsCount,
                             systemCount = systemAppsCount,
                             allCount = apps.size,
@@ -428,6 +432,7 @@ private fun PxSplashScreen() {
 @Composable
 private fun DashboardScreen(
     clones: List<InstalledAppItem>,
+    isLoading: Boolean,
     folderCount: Int,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
@@ -562,7 +567,9 @@ private fun DashboardScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (clones.isEmpty()) {
+            if (isLoading) {
+                SkeletonGridPlaceholder(modifier = Modifier.weight(1f))
+            } else if (clones.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -811,6 +818,7 @@ private fun CloneGridTile(
 @Composable
 private fun AddCloneScreen(
     apps: List<InstalledAppItem>,
+    isLoading: Boolean,
     userCount: Int,
     systemCount: Int,
     allCount: Int,
@@ -931,23 +939,27 @@ private fun AddCloneScreen(
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
-            LazyColumn(
-                contentPadding = PaddingValues(bottom = 24.dp),
-                modifier = Modifier.fillMaxSize()
-            ) {
-                items(apps.size, key = { idx -> apps[idx].packageName }) { idx ->
-                    val app = apps[idx]
-                    InstallableAppRow(
-                        app = app,
-                        repository = repository,
-                        onCloneClick = { onCloneClick(app) }
-                    )
-                    if (idx < apps.lastIndex) {
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            thickness = 1.dp,
-                            color = Color(0xFF222222)
+            if (isLoading) {
+                SkeletonAppListPlaceholder()
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(bottom = 24.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(apps.size, key = { idx -> apps[idx].packageName }) { idx ->
+                        val app = apps[idx]
+                        InstallableAppRow(
+                            app = app,
+                            repository = repository,
+                            onCloneClick = { onCloneClick(app) }
                         )
+                        if (idx < apps.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                thickness = 1.dp,
+                                color = Color(0xFF222222)
+                            )
+                        }
                     }
                 }
             }
@@ -1395,6 +1407,122 @@ private fun SmallPillTag(text: String) {
             .padding(horizontal = 10.dp, vertical = 5.dp)
     ) {
         Text(text, fontSize = 11.sp, color = PxColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun rememberSkeletonPulseAlpha(): Float {
+    val transition = rememberInfiniteTransition(label = "skeleton_pulse")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "skeleton_alpha"
+    )
+    return alpha
+}
+
+@Composable
+private fun SkeletonGridPlaceholder(modifier: Modifier = Modifier) {
+    val pulseAlpha = rememberSkeletonPulseAlpha()
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = false,
+        modifier = modifier
+    ) {
+        items(8) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.84f),
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xFF242424))
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(9.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xFF1F1F1F))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkeletonAppListPlaceholder() {
+    val pulseAlpha = rememberSkeletonPulseAlpha()
+    Column(modifier = Modifier.fillMaxSize()) {
+        repeat(6) { idx ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer { alpha = pulseAlpha }
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFF242424))
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .width(116.dp)
+                            .height(12.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF262626))
+                    )
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(164.dp)
+                            .height(9.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xFF1E1E1E))
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .width(62.dp)
+                        .height(28.dp)
+                        .graphicsLayer { alpha = pulseAlpha }
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF242424))
+                )
+            }
+            if (idx < 5) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    thickness = 1.dp,
+                    color = Color(0xFF222222)
+                )
+            }
+        }
     }
 }
 
