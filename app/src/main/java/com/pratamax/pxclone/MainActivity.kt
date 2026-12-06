@@ -8,8 +8,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.pratamax.pxclone.core.engine.AppSystemActions
-import com.pratamax.pxclone.core.engine.LocalKeystoreManager
-import com.pratamax.pxclone.core.engine.StaticApkCloner
+import com.pratamax.pxclone.core.engine.VirtualContainerEngine
 import com.pratamax.pxclone.core.storage.PxStore
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.data.AppRepository
@@ -33,7 +32,7 @@ class MainActivity : ComponentActivity() {
         val store = PxStore(appCtx)
         val updater = GitHubUpdater(appCtx)
         val systemActions = AppSystemActions(appCtx)
-        val cloner = StaticApkCloner(appCtx, LocalKeystoreManager(appCtx))
+        val virtualEngine = VirtualContainerEngine(appCtx)
 
         setContent {
             PxCloneTheme {
@@ -42,7 +41,7 @@ class MainActivity : ComponentActivity() {
                     store = store,
                     updater = updater,
                     systemActions = systemActions,
-                    cloner = cloner
+                    virtualEngine = virtualEngine
                 )
             }
         }

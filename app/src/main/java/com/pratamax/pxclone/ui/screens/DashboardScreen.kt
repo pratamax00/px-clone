@@ -69,9 +69,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.data.AppRepository
-import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.CircleIconAction
 import com.pratamax.pxclone.ui.components.SkeletonGridPlaceholder
 import com.pratamax.pxclone.ui.components.SmallPillTag
@@ -79,7 +79,7 @@ import com.pratamax.pxclone.ui.theme.PxColors
 
 @Composable
 fun DashboardScreen(
-    clones: List<InstalledAppItem>,
+    clones: List<VirtualCloneItem>,
     cloneMetaMap: Map<String, CloneMeta>,
     folders: List<String>,
     selectedFolder: String?,
@@ -92,8 +92,8 @@ fun DashboardScreen(
     onStopActiveClick: () -> Unit,
     onAddCloneClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onTileClick: (InstalledAppItem) -> Unit,
-    onTileMenuClick: (InstalledAppItem) -> Unit
+    onTileClick: (VirtualCloneItem) -> Unit,
+    onTileMenuClick: (VirtualCloneItem) -> Unit
 ) {
     val runningCount = remember(clones) { clones.count { it.isRunning } }
 
@@ -248,13 +248,13 @@ fun DashboardScreen(
                     contentPadding = PaddingValues(bottom = 100.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(items = clones, key = { it.packageName }) { app ->
-                        val meta = cloneMetaMap[app.packageName]
+                    items(items = clones, key = { it.instanceKey }) { app ->
+                        val meta = cloneMetaMap[app.instanceKey]
                         CloneGridTile(
                             cloneNumber = app.cloneNumber,
                             isRunning = app.isRunning,
                             displayName = meta?.customName?.ifBlank { app.label } ?: app.label,
-                            app = app,
+                            packageName = app.packageName,
                             repository = repository,
                             onClick = { onTileClick(app) },
                             onMenuClick = { onTileMenuClick(app) }
@@ -367,7 +367,7 @@ private fun CloneGridTile(
     cloneNumber: Int,
     isRunning: Boolean,
     displayName: String,
-    app: InstalledAppItem,
+    packageName: String,
     repository: AppRepository,
     onClick: () -> Unit,
     onMenuClick: () -> Unit
@@ -383,8 +383,8 @@ private fun CloneGridTile(
         label = "tile_scale"
     )
 
-    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = app.packageName) {
-        value = repository.loadAppIcon(app.packageName)
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
+        value = repository.loadAppIcon(packageName)
     }
 
     Surface(

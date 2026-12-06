@@ -2,17 +2,16 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.0] — 2026-12-06
+### Perubahan Besar — Migrasi ke Virtual Container Engine (`Bcore`)
+- **Jalan Langsung di Dalam PX-Clone (Tanpa Install APK Baru):** Mengganti Static APK Cloner dengan mesin virtual container `Bcore` (`BlackBoxCore`, mendukung Android 8–16). Tap `+ Klon` langsung menambahkan klon ke dashboard tanpa memicu installer Android.
+- **100% Fullscreen Native:** Proxy Activity container berjalan tanpa bar judul host, sehingga tidak ada bar yang menutupi bagian atas aplikasi klon.
+- **Status Running & Hentikan Real-Time:** Badge nomor klon otomatis berubah **hijau** saat aplikasi sedang aktif, dan tombol **Hentikan** di docked navbar benar-benar menghentikan proses klon yang berjalan.
+- **Integrasi Pengaturan Container Nyata:** Switch **Samarkan Root**, **Izinkan Tangkapan Layar (`FLAG_SECURE`)**, dan **Notifikasi Latar Belakang** kini langsung terhubung ke `ClientConfiguration` `Bcore`.
+- **1 Workflow CI/Release Tunggal:** Menggabungkan `android-ci.yml` dan `release.yml` menjadi satu workflow rapi (`build.yml`).
+
 ## [v0.1.1] — 2026-12-06
-### Diperbaiki (Android 15/16 & Infinix XOS)
-- **Adaptive Icon Resmi (`@mipmap/ic_launcher` & `ic_launcher_round`)**: Mengganti referensi vector langsung di `AndroidManifest.xml` dengan `<adaptive-icon>` standar Android agar tidak ditolak package parser Android 16 / XOS.
-- **Signed Release APK di CI & Releases**: Workflow `android-ci.yml` dan `release.yml` kini mem-build **`assembleRelease`** bertanda tangan RSA-2048 (`v1/v2/v3`, `debuggable = false`) bukan lagi APK debug.
-- **Alignment 16KB untuk Android 15/16**: `StaticApkCloner` kini menyelaraskan library `.so` pada batas **16384-byte (16KB)** + `useLegacyPackaging = false` di Gradle.
-- **Keamanan Patch Manifest (`AxmlManifestPatcher`)**: Hanya menulis ulang `packageName` utama dan `authorities`/permission spesifik agar nama class Activity/Service di DEX tidak ikut berubah.
-- **Dokumentasi Rapi**: Pembaruan `README.md`, `CHANGELOG.md`, dan `ROADMAP.md` berbahasa Indonesia.
+- Adaptive Icon resmi (`@mipmap/ic_launcher`), Signed Release APK, dan dokumentasi berbahasa Indonesia.
 
 ## [v0.1.0] — 2026-12-06
-### Ditambahkan
-- Arsitektur modular Kotlin + Jetpack Compose + Material 3 (`AMOLED #000000`, auto-lock 120Hz/144Hz).
-- Mesin awal **Static APK Cloner** (`AxmlManifestPatcher`, `LocalKeystoreManager`, `StaticApkCloner`, `CloningProgressDialog`).
-- Dashboard Grid 4 kolom, badge per-aplikasi + status running hijau, docked navbar, Skeleton Loading 120fps, dan **Pasang dari Berkas APK**.
-- Penyimpanan persisten `PxStore` (`schemaVersion = 1`), Folder, Memo Akun, Backup `.pxclone`, dan **In-App GitHub Updater**.
+- Rilis awal arsitektur modular Kotlin + Jetpack Compose AMOLED Monochrome 120Hz, Dashboard 4 kolom, Skeleton Loading, `PxStore`, dan In-App GitHub Updater.

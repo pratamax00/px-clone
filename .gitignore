@@ -8,6 +8,7 @@ design/reff/
 # Built application files
 *.class
 *.jar
+!Bcore/src/main/assets/*.jar
 *.war
 *.ear
 

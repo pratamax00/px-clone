@@ -7,16 +7,21 @@ plugins {
 android {
     namespace = "com.pratamax.pxclone"
     compileSdk = 35
+    ndkVersion = "29.0.13846066"
 
     defaultConfig {
         applicationId = "com.pratamax.pxclone"
-        minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "0.1.1"
+        minSdk = 24
+        targetSdk = 28
+        versionCode = 3
+        versionName = "0.2.0"
 
         vectorDrawables {
             useSupportLibrary = true
+        }
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
@@ -57,12 +62,12 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
     }
 
     kotlinOptions {
-        jvmTarget = "17"
+        jvmTarget = "21"
     }
 
     buildFeatures {
@@ -72,21 +77,20 @@ android {
 
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            useLegacyPackaging = true
+            excludes += "**/libandroidx.graphics.path.so"
         }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/versions/**"
-            excludes += "/META-INF/BCKEY.*"
-            excludes += "/META-INF/DEPENDENCIES"
-            excludes += "/META-INF/*.SF"
-            excludes += "/META-INF/*.DSA"
-            excludes += "/META-INF/*.RSA"
+            excludes += "**/libandroidx.graphics.path.so"
         }
     }
 }
 
 dependencies {
+    implementation(project(":Bcore"))
+
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
 
@@ -103,10 +107,6 @@ dependencies {
     implementation("androidx.compose.animation:animation")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
-
-    // Static APK Signing (v1/v2/v3) & Local RSA-2048 Keystore Generation
-    implementation("com.android.tools.build:apksig:8.7.3")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

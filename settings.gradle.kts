@@ -1,5 +1,6 @@
 pluginManagement {
     repositories {
+        maven { url = uri("https://www.jitpack.io") }
         google {
             content {
                 includeGroupByRegex("com\\.android.*")
@@ -15,6 +16,7 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        maven { url = uri("https://www.jitpack.io") }
         google()
         mavenCentral()
     }
@@ -22,3 +24,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "PX-Clone"
 include(":app")
+include(":black-reflection")
+include(":compiler")
+include(":Bcore")

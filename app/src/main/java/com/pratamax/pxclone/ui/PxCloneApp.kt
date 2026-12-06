@@ -1,5 +1,6 @@
 package com.pratamax.pxclone.ui
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -14,13 +15,23 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -30,11 +41,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.AppSystemActions
-import com.pratamax.pxclone.core.engine.ClonePipelineState
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
-import com.pratamax.pxclone.core.engine.StaticApkCloner
+import com.pratamax.pxclone.core.engine.VirtualCloneItem
+import com.pratamax.pxclone.core.engine.VirtualContainerEngine
 import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.storage.PxSnapshot
@@ -42,7 +57,6 @@ import com.pratamax.pxclone.core.storage.PxStore
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
-import com.pratamax.pxclone.ui.components.CloningProgressDialog
 import com.pratamax.pxclone.ui.components.PxSplashScreen
 import com.pratamax.pxclone.ui.screens.AddAppFilter
 import com.pratamax.pxclone.ui.screens.AddCloneScreen
@@ -57,7 +71,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Locale
 
 private enum class PxRoute {
@@ -72,11 +85,12 @@ fun PxCloneApp(
     store: PxStore,
     updater: GitHubUpdater,
     systemActions: AppSystemActions,
-    cloner: StaticApkCloner
+    virtualEngine: VirtualContainerEngine
 ) {
     val context = LocalContext.current
     var route by remember { mutableStateOf(PxRoute.DASHBOARD) }
-    var apps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+    var hostApps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
+    var virtualClones by remember { mutableStateOf<List<VirtualCloneItem>>(emptyList()) }
     var snapshot by remember { mutableStateOf(store.load()) }
     var isSplashVisible by remember { mutableStateOf(true) }
     var isLoadingApps by remember { mutableStateOf(true) }
@@ -87,9 +101,10 @@ fun PxCloneApp(
     var addFilter by remember { mutableStateOf(AddAppFilter.USER) }
 
     var selectedAppForBatch by remember { mutableStateOf<InstalledAppItem?>(null) }
-    var selectedCloneForMenu by remember { mutableStateOf<InstalledAppItem?>(null) }
+    var selectedExternalApkUri by remember { mutableStateOf<Uri?>(null) }
+    var selectedCloneForMenu by remember { mutableStateOf<VirtualCloneItem?>(null) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
-    var activeCloneState by remember { mutableStateOf<ClonePipelineState?>(null) }
+    var cloningBannerText by remember { mutableStateOf<String?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -103,61 +118,28 @@ fun PxCloneApp(
         scope.launch { snackbarHostState.showSnackbar(msg) }
     }
 
-    fun runCloneBatch(app: InstalledAppItem, count: Int) {
+    fun refreshVirtualClones() {
         scope.launch {
-            val basePkg = app.packageName.substringBefore(".pxclone")
-            val existingMax = apps
-                .filter { it.packageName.startsWith("$basePkg.pxclone") }
-                .maxOfOrNull { it.cloneNumber }
-                ?: 0
+            virtualClones = virtualEngine.listClones()
+        }
+    }
 
-            val builtFiles = mutableListOf<File>()
-            for (i in 1..count) {
-                val nextIndex = existingMax + i
-                val targetPkg = "$basePkg.pxclone$nextIndex"
-                val targetLabel = "${app.label} ($nextIndex)"
-
-                val result = cloner.cloneSingleApk(
-                    sourceApkFile = File(app.sourceApkPath),
-                    originalPackage = app.packageName,
-                    originalLabel = app.label,
-                    newPackageName = targetPkg,
-                    customLabel = targetLabel,
-                    batchIndex = i,
-                    batchTotal = count,
-                    onProgress = { progressState ->
-                        activeCloneState = progressState.copy(outputApkFiles = builtFiles.toList())
-                    }
-                )
-
-                result.onSuccess { apkFile ->
-                    builtFiles.add(apkFile)
-                }.onFailure { err ->
-                    DiagnosticLogger.log("CLONER", "Gagal klon $targetPkg: ${err.message}")
-                    activeCloneState = ClonePipelineState(
-                        stepIndex = 1,
-                        progress = 0.5f,
-                        statusText = "Gagal membuat klon",
-                        targetPackage = targetPkg,
-                        currentBatchIndex = i,
-                        totalBatchCount = count,
-                        errorMessage = err.message ?: "Terjadi kesalahan saat repack APK."
-                    )
-                    return@launch
-                }
+    fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?) {
+        scope.launch {
+            cloningBannerText = "Menyiapkan $count klon ${app.label} di ruang virtual..."
+            val result = if (externalUri != null) {
+                virtualEngine.cloneFromApkUri(externalUri, count)
+            } else {
+                virtualEngine.cloneInstalledApp(app.packageName, count)
             }
-
-            activeCloneState = ClonePipelineState(
-                stepIndex = 3,
-                progress = 1f,
-                statusText = if (builtFiles.size == 1) "APK klon siap dipasang!" else "${builtFiles.size} APK klon siap dipasang!",
-                targetPackage = "$basePkg.pxclone${existingMax + 1}",
-                currentBatchIndex = count,
-                totalBatchCount = count,
-                outputApkFiles = builtFiles.toList()
-            )
-            if (builtFiles.size == 1) {
-                cloner.installApk(builtFiles.first())
+            cloningBannerText = null
+            result.onSuccess { created ->
+                virtualClones = virtualEngine.listClones()
+                route = PxRoute.DASHBOARD
+                showToast("Berhasil menambahkan $created klon ${app.label}")
+            }.onFailure { err ->
+                DiagnosticLogger.log("VCLONE", err.message ?: "Gagal klon")
+                showToast(err.message ?: "Gagal membuat klon virtual")
             }
         }
     }
@@ -167,12 +149,13 @@ fun PxCloneApp(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            val imported = cloner.copyExternalApkToCache(uri)
-            imported.onSuccess { item ->
+            val inspected = virtualEngine.inspectExternalApk(uri)
+            inspected.onSuccess { (item, validUri) ->
+                selectedExternalApkUri = validUri
                 selectedAppForBatch = item
             }.onFailure { err ->
                 DiagnosticLogger.log("IMPORT_APK", err.message ?: "Gagal impor APK")
-                showToast(err.message ?: "Gagal membaca file .apk")
+                showToast(err.message ?: "Gagal membaca berkas .apk")
             }
         }
     }
@@ -218,38 +201,40 @@ fun PxCloneApp(
     }
 
     LaunchedEffect(Unit) {
-        DiagnosticLogger.log("APP", "Memulai PX-Clone & memindai paket...")
-        val loadedDeferred = async { repository.loadInstalledApps() }
+        DiagnosticLogger.log("APP", "Memulai PX-Clone Virtual Container...")
+        val hostDeferred = async { repository.loadInstalledApps() }
+        val clonesDeferred = async { virtualEngine.listClones() }
         delay(420L)
         isSplashVisible = false
-        apps = loadedDeferred.await()
+        virtualClones = clonesDeferred.await()
+        hostApps = hostDeferred.await()
         isLoadingApps = false
-        DiagnosticLogger.log("APP", "Selesai memindai ${apps.size} aplikasi.")
+        DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual & ${hostApps.size} aplikasi HP.")
     }
 
-    val clonedApps by remember(apps, dashboardSearch, selectedFolder, snapshot) {
+    val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, snapshot) {
         derivedStateOf {
             val q = dashboardSearch.trim().lowercase(Locale.getDefault())
-            apps.filter { item ->
-                val meta = snapshot.cloneMeta[item.packageName]
+            virtualClones.filter { item ->
+                val meta = snapshot.cloneMeta[item.instanceKey]
                 val notHidden = meta?.isHiddenInVault != true
                 val matchesFolder = selectedFolder == null || meta?.folder == selectedFolder
                 val displayName = meta?.customName?.ifBlank { item.label } ?: item.label
                 val matchesQuery = q.isEmpty() ||
                     displayName.lowercase(Locale.getDefault()).contains(q) ||
                     item.packageName.lowercase(Locale.getDefault()).contains(q)
-                item.isPxClone && notHidden && matchesFolder && matchesQuery
+                notHidden && matchesFolder && matchesQuery
             }
         }
     }
 
-    val userAppsCount by remember(apps) { derivedStateOf { apps.count { !it.isSystemApp } } }
-    val systemAppsCount by remember(apps) { derivedStateOf { apps.count { it.isSystemApp } } }
+    val userAppsCount by remember(hostApps) { derivedStateOf { hostApps.count { !it.isSystemApp } } }
+    val systemAppsCount by remember(hostApps) { derivedStateOf { hostApps.count { it.isSystemApp } } }
 
-    val filteredInstallableApps by remember(apps, addSearch, addFilter) {
+    val filteredInstallableApps by remember(hostApps, addSearch, addFilter) {
         derivedStateOf {
             val q = addSearch.trim().lowercase(Locale.getDefault())
-            apps.filter { item ->
+            hostApps.filter { item ->
                 val matchesFilter = when (addFilter) {
                     AddAppFilter.USER -> !item.isSystemApp
                     AddAppFilter.SYSTEM -> item.isSystemApp
@@ -309,7 +294,7 @@ fun PxCloneApp(
                 ) { currentRoute ->
                     when (currentRoute) {
                         PxRoute.DASHBOARD -> DashboardScreen(
-                            clones = clonedApps,
+                            clones = visibleClones,
                             cloneMetaMap = snapshot.cloneMeta,
                             folders = snapshot.folders,
                             selectedFolder = selectedFolder,
@@ -319,15 +304,30 @@ fun PxCloneApp(
                             onSearchChange = { dashboardSearch = it },
                             repository = repository,
                             onAddFolder = { showCreateFolderDialog = true },
-                            onStopActiveClick = { showToast("Aplikasi klon aktif dihentikan") },
-                            onAddCloneClick = { route = PxRoute.ADD_CLONE },
-                            onSettingsClick = { route = PxRoute.SETTINGS },
-                            onTileClick = { app ->
-                                if (!systemActions.launchApp(app.packageName)) {
-                                    showToast("Tidak dapat membuka ${app.label}")
+                            onStopActiveClick = {
+                                scope.launch {
+                                    val stopped = virtualEngine.stopAllRunning(virtualClones)
+                                    refreshVirtualClones()
+                                    showToast(
+                                        if (stopped > 0) "$stopped aplikasi klon aktif dihentikan"
+                                        else "Tidak ada aplikasi klon yang berjalan"
+                                    )
                                 }
                             },
-                            onTileMenuClick = { app -> selectedCloneForMenu = app }
+                            onAddCloneClick = { route = PxRoute.ADD_CLONE },
+                            onSettingsClick = { route = PxRoute.SETTINGS },
+                            onTileClick = { item ->
+                                val launched = virtualEngine.launchClone(item.packageName, item.userId)
+                                if (!launched) {
+                                    showToast("Gagal menjalankan ${item.label}")
+                                } else {
+                                    scope.launch {
+                                        delay(800L)
+                                        refreshVirtualClones()
+                                    }
+                                }
+                            },
+                            onTileMenuClick = { item -> selectedCloneForMenu = item }
                         )
 
                         PxRoute.ADD_CLONE -> AddCloneScreen(
@@ -335,7 +335,7 @@ fun PxCloneApp(
                             isLoading = isLoadingApps,
                             userCount = userAppsCount,
                             systemCount = systemAppsCount,
-                            allCount = apps.size,
+                            allCount = hostApps.size,
                             searchQuery = addSearch,
                             onSearchChange = { addSearch = it },
                             filter = addFilter,
@@ -347,7 +347,10 @@ fun PxCloneApp(
                                     arrayOf("application/vnd.android.package-archive", "*/*")
                                 )
                             },
-                            onCloneClick = { selectedAppForBatch = it }
+                            onCloneClick = { app ->
+                                selectedExternalApkUri = null
+                                selectedAppForBatch = app
+                            }
                         )
 
                         PxRoute.SETTINGS -> SettingsScreen(
@@ -387,44 +390,89 @@ fun PxCloneApp(
         BatchCloneDialog(
             app = app,
             repository = repository,
-            onDismiss = { selectedAppForBatch = null },
-            onConfirm = { count ->
+            onDismiss = {
                 selectedAppForBatch = null
-                runCloneBatch(app, count)
+                selectedExternalApkUri = null
+            },
+            onConfirm = { count ->
+                val extUri = selectedExternalApkUri
+                selectedAppForBatch = null
+                selectedExternalApkUri = null
+                runVirtualClone(app, count, extUri)
             }
         )
     }
 
-    selectedCloneForMenu?.let { app ->
-        val currentMeta = snapshot.cloneMeta[app.packageName] ?: CloneMeta(packageName = app.packageName)
+    selectedCloneForMenu?.let { item ->
+        val currentMeta = snapshot.cloneMeta[item.instanceKey] ?: CloneMeta(packageName = item.instanceKey)
         CloneMenuSheet(
-            app = app,
+            app = item,
             meta = currentMeta,
             folders = snapshot.folders,
             onDismiss = { selectedCloneForMenu = null },
             onUpdateMeta = { updatedMeta ->
                 val newMap = snapshot.cloneMeta.toMutableMap().apply {
-                    put(app.packageName, updatedMeta)
+                    put(item.instanceKey, updatedMeta)
                 }
                 persistSnapshot(snapshot.copy(cloneMeta = newMap))
             },
-            onClonePlusOne = { runCloneBatch(app, 1) },
-            onBatchClone = { selectedAppForBatch = app },
-            onOpenStorage = { systemActions.openAppStorageSettings(app.packageName) },
-            onUninstall = { systemActions.requestUninstall(app.packageName) },
+            onClonePlusOne = {
+                val hostItem = hostApps.find { it.packageName == item.packageName }
+                if (hostItem != null) {
+                    runVirtualClone(hostItem, 1, null)
+                } else {
+                    scope.launch {
+                        virtualEngine.cloneInstalledApp(item.packageName, 1)
+                        refreshVirtualClones()
+                        showToast("Berhasil menambahkan +1 klon ${item.label}")
+                    }
+                }
+            },
+            onBatchClone = {
+                val hostItem = hostApps.find { it.packageName == item.packageName }
+                    ?: InstalledAppItem(item.packageName, item.label, "1.0", "", 0f, false, false, false)
+                selectedExternalApkUri = null
+                selectedAppForBatch = hostItem
+            },
+            onStopClone = {
+                scope.launch {
+                    virtualEngine.stopClone(item.packageName, item.userId)
+                    refreshVirtualClones()
+                    showToast("${item.label} (#${item.cloneNumber}) dihentikan")
+                }
+            },
+            onUninstall = {
+                scope.launch {
+                    virtualEngine.removeClone(item.packageName, item.userId)
+                    refreshVirtualClones()
+                    showToast("${item.label} (#${item.cloneNumber}) dihapus dari PX-Clone")
+                }
+            },
             onMessage = { showToast(it) }
         )
     }
 
-    activeCloneState?.let { state ->
-        CloningProgressDialog(
-            state = state,
-            onInstallApk = { apk -> cloner.installApk(apk) },
-            onDismiss = {
-                activeCloneState = null
-                scope.launch { apps = repository.loadInstalledApps() }
+    cloningBannerText?.let { msg ->
+        Dialog(onDismissRequest = {}) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("Menyiapkan Klon Virtual", style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(msg, style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
+                    Spacer(modifier = Modifier.height(14.dp))
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(999.dp)),
+                        color = PxColors.Primary,
+                        trackColor = PxColors.SurfaceElevated,
+                        strokeCap = StrokeCap.Round
+                    )
+                }
             }
-        )
+        }
     }
 
     if (showCreateFolderDialog) {

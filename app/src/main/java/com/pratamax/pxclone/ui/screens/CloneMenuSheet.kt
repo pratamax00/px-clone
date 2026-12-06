@@ -43,22 +43,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
-import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.theme.PxColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloneMenuSheet(
-    app: InstalledAppItem,
+    app: VirtualCloneItem,
     meta: CloneMeta,
     folders: List<String>,
     onDismiss: () -> Unit,
     onUpdateMeta: (CloneMeta) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
-    onOpenStorage: () -> Unit,
+    onStopClone: () -> Unit,
     onUninstall: () -> Unit,
     onMessage: (String) -> Unit
 ) {
@@ -176,13 +176,9 @@ fun CloneMenuSheet(
             SectionLabel("KINERJA & RESET")
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    SheetOptionRow("Penyimpanan & Bersihkan Cache", "") {
+                    SheetOptionRow("Hentikan Paksa Klon Ini", if (app.isRunning) "Berjalan" else "") {
                         onDismiss()
-                        onOpenStorage()
-                    }
-                    SheetDivider()
-                    SheetOptionRow("Ekspor / Cadangkan APK Klon", "") {
-                        onMessage("Ekspor APK tersedia di Fase 3B")
+                        onStopClone()
                     }
                     SheetDivider()
                     SheetOptionRow("Hapus Klon", "", textColor = PxColors.Destructive) {
