@@ -1,8 +1,9 @@
-# Ignore all APK/AAB binaries (including third-party reference files)
+# Ignore all APK/AAB binaries and local reference screenshots
 *.apk
 *.aab
 *.ap_
 *.dex
+design/reff/
 
 # Built application files
 *.class
