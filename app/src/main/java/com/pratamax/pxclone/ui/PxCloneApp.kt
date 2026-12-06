@@ -63,6 +63,7 @@ import com.pratamax.pxclone.ui.screens.AddAppFilter
 import com.pratamax.pxclone.ui.screens.AddCloneScreen
 import com.pratamax.pxclone.ui.screens.BatchCloneDialog
 import com.pratamax.pxclone.ui.screens.CloneMenuSheet
+import com.pratamax.pxclone.ui.screens.CloneQuickActionDialog
 import com.pratamax.pxclone.ui.screens.CreateFolderDialog
 import com.pratamax.pxclone.ui.screens.DashboardScreen
 import com.pratamax.pxclone.ui.screens.SettingsScreen
@@ -104,6 +105,7 @@ fun PxCloneApp(
     var selectedAppForBatch by remember { mutableStateOf<InstalledAppItem?>(null) }
     var selectedExternalApkUri by remember { mutableStateOf<Uri?>(null) }
     var selectedCloneForMenu by remember { mutableStateOf<VirtualCloneItem?>(null) }
+    var selectedCloneForQuickMenu by remember { mutableStateOf<VirtualCloneItem?>(null) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var cloningBannerText by remember { mutableStateOf<String?>(null) }
 
@@ -342,6 +344,7 @@ fun PxCloneApp(
                                     }
                                 }
                             },
+                            onTileLongClick = { item -> selectedCloneForQuickMenu = item },
                             onTileMenuClick = { item -> selectedCloneForMenu = item }
                         )
 
@@ -488,6 +491,43 @@ fun PxCloneApp(
                 }
             }
         }
+    }
+
+    selectedCloneForQuickMenu?.let { item ->
+        val displayName = snapshot.cloneMeta[item.instanceKey]?.customName?.ifBlank { item.label } ?: item.label
+        CloneQuickActionDialog(
+            app = item,
+            displayName = displayName,
+            onDismiss = { selectedCloneForQuickMenu = null },
+            onLaunch = {
+                if (!virtualEngine.launchClone(item.packageName, item.userId)) {
+                    showToast("Gagal menjalankan $displayName")
+                } else {
+                    scope.launch { delay(800L); refreshVirtualClones() }
+                }
+            },
+            onStop = {
+                scope.launch {
+                    virtualEngine.stopClone(item.packageName, item.userId)
+                    refreshVirtualClones()
+                    showToast("$displayName (#${item.cloneNumber}) dihentikan")
+                }
+            },
+            onClonePlusOne = {
+                scope.launch {
+                    virtualEngine.cloneInstalledApp(item.packageName, 1)
+                    refreshVirtualClones()
+                    showToast("Berhasil menambahkan +1 klon $displayName")
+                }
+            },
+            onDelete = {
+                scope.launch {
+                    virtualEngine.removeClone(item.packageName, item.userId)
+                    refreshVirtualClones()
+                    showToast("$displayName (#${item.cloneNumber}) dihapus")
+                }
+            }
+        )
     }
 
     if (showCreateFolderDialog) {

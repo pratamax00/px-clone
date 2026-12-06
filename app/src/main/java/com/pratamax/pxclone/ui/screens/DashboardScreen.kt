@@ -4,9 +4,11 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +95,7 @@ fun DashboardScreen(
     onAddCloneClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onTileClick: (VirtualCloneItem) -> Unit,
+    onTileLongClick: (VirtualCloneItem) -> Unit,
     onTileMenuClick: (VirtualCloneItem) -> Unit
 ) {
     val runningCount = remember(clones) { clones.count { it.isRunning } }
@@ -257,6 +260,7 @@ fun DashboardScreen(
                             packageName = app.packageName,
                             repository = repository,
                             onClick = { onTileClick(app) },
+                            onLongClick = { onTileLongClick(app) },
                             onMenuClick = { onTileMenuClick(app) }
                         )
                     }
@@ -362,6 +366,7 @@ fun DashboardScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CloneGridTile(
     cloneNumber: Int,
@@ -370,6 +375,7 @@ private fun CloneGridTile(
     packageName: String,
     repository: AppRepository,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
     onMenuClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -396,7 +402,12 @@ private fun CloneGridTile(
                 scaleY = scale
             }
             .clip(RoundedCornerShape(14.dp))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick,
+                onLongClick = onLongClick
+            ),
         color = PxColors.Surface,
         shape = RoundedCornerShape(14.dp),
         border = if (isRunning) BorderStroke(1.dp, PxColors.RunningBorder) else null
@@ -418,17 +429,21 @@ private fun CloneGridTile(
                 )
             }
 
-            Icon(
-                imageVector = Icons.Rounded.MoreVert,
-                contentDescription = "Menu",
-                tint = PxColors.TextMuted,
+            Box(
                 modifier = Modifier
-                    .size(18.dp)
+                    .size(28.dp)
                     .align(Alignment.TopEnd)
                     .clip(CircleShape)
-                    .clickable(onClick = onMenuClick)
-                    .padding(2.dp)
-            )
+                    .clickable(onClick = onMenuClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Menu",
+                    tint = PxColors.TextSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
 
             Column(
                 modifier = Modifier
@@ -465,6 +480,73 @@ private fun CloneGridTile(
                 )
             }
         }
+    }
+}
+
+@Composable
+fun CloneQuickActionDialog(
+    app: VirtualCloneItem,
+    displayName: String,
+    onDismiss: () -> Unit,
+    onLaunch: () -> Unit,
+    onStop: () -> Unit,
+    onClonePlusOne: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, PxColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "$displayName (#${app.cloneNumber})",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = PxColors.TextPrimary
+                )
+                Text(
+                    text = if (app.isRunning) "Sedang berjalan" else "Tidak aktif",
+                    fontSize = 11.sp,
+                    color = if (app.isRunning) PxColors.RunningGreen else PxColors.TextMuted
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    color = PxColors.SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column {
+                        QuickMenuRow("Buka Aplikasi", PxColors.TextPrimary) { onDismiss(); onLaunch() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
+                        QuickMenuRow("Hentikan Paksa", if (app.isRunning) PxColors.RunningGreen else PxColors.TextSecondary) {
+                            onDismiss(); onStop()
+                        }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
+                        QuickMenuRow("Klon +1", PxColors.TextPrimary) { onDismiss(); onClonePlusOne() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
+                        QuickMenuRow("Hapus Klon", PxColors.Destructive) { onDismiss(); onDelete() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickMenuRow(
+    label: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp)
+    ) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color)
     }
 }
 
