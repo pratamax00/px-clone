@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import com.pratamax.pxclone.data.InstalledAppItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import top.niunaijun.blackbox.BlackBoxCore
 import java.io.File
 
@@ -17,7 +18,6 @@ data class VirtualCloneItem(
     val label: String,
     val isRunning: Boolean
 ) {
-    /** Unique stable key per clone instance across all virtual users */
     val instanceKey: String get() = "$packageName#$userId"
 }
 
@@ -66,20 +66,36 @@ class VirtualContainerEngine(private val context: Context) {
 
     suspend fun cloneInstalledApp(
         packageName: String,
-        count: Int
+        count: Int,
+        onStep: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val core = BlackBoxCore.get()
+            val knownUsers = runCatching { core.users.map { it.id }.toMutableSet() }
+                .getOrDefault(mutableSetOf(0))
+
             var created = 0
             var candidateUserId = 0
+            var guard = 0
 
-            while (created < count) {
-                ensureUserExists(core, candidateUserId)
-                val alreadyInSlot = runCatching { core.isInstalled(packageName, candidateUserId) }.getOrDefault(false)
+            while (created < count && guard < count + 200) {
+                guard++
+                if (!knownUsers.contains(candidateUserId)) {
+                    runCatching { core.createUser(candidateUserId) }
+                    knownUsers.add(candidateUserId)
+                }
+
+                val alreadyInSlot = runCatching {
+                    core.isInstalled(packageName, candidateUserId)
+                }.getOrDefault(false)
+
                 if (!alreadyInSlot) {
-                    val res = core.installPackageAsUser(packageName, candidateUserId)
+                    onStep(created + 1, count)
+                    val res = withTimeout(15_000L) {
+                        core.installPackageAsUser(packageName, candidateUserId)
+                    }
                     if (!res.success) {
-                        throw IllegalStateException(res.msg ?: "Gagal memasang $packageName ke ruang virtual #$candidateUserId")
+                        throw IllegalStateException(res.msg ?: "Gagal klon $packageName di slot #$candidateUserId")
                     }
                     created++
                     DiagnosticLogger.log("VCLONE", "Berhasil klon $packageName ke slot #$candidateUserId")
@@ -92,7 +108,8 @@ class VirtualContainerEngine(private val context: Context) {
 
     suspend fun cloneFromApkUri(
         apkUri: Uri,
-        count: Int
+        count: Int,
+        onStep: (Int, Int) -> Unit = { _, _ -> }
     ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             val core = BlackBoxCore.get()
@@ -108,22 +125,36 @@ class VirtualContainerEngine(private val context: Context) {
                 ?: error("Berkas bukan APK Android yang valid.")
             val pkgName = pkgInfo.packageName
 
+            val knownUsers = runCatching { core.users.map { it.id }.toMutableSet() }
+                .getOrDefault(mutableSetOf(0))
+
             var created = 0
             var candidateUserId = 0
-            while (created < count) {
-                ensureUserExists(core, candidateUserId)
-                val alreadyInSlot = runCatching { core.isInstalled(pkgName, candidateUserId) }.getOrDefault(false)
-                if (!alreadyInSlot) {
-                    val res = core.installPackageAsUser(tempApk, candidateUserId)
-                    if (!res.success) {
-                        throw IllegalStateException(res.msg ?: "Gagal memasang APK ke ruang virtual #$candidateUserId")
+            var guard = 0
+            try {
+                while (created < count && guard < count + 200) {
+                    guard++
+                    if (!knownUsers.contains(candidateUserId)) {
+                        runCatching { core.createUser(candidateUserId) }
+                        knownUsers.add(candidateUserId)
                     }
-                    created++
-                    DiagnosticLogger.log("VCLONE", "Berhasil impor $pkgName ke slot #$candidateUserId")
+                    val alreadyInSlot = runCatching { core.isInstalled(pkgName, candidateUserId) }.getOrDefault(false)
+                    if (!alreadyInSlot) {
+                        onStep(created + 1, count)
+                        val res = withTimeout(25_000L) {
+                            core.installPackageAsUser(tempApk, candidateUserId)
+                        }
+                        if (!res.success) {
+                            throw IllegalStateException(res.msg ?: "Gagal impor APK ke slot #$candidateUserId")
+                        }
+                        created++
+                        DiagnosticLogger.log("VCLONE", "Berhasil impor $pkgName ke slot #$candidateUserId")
+                    }
+                    candidateUserId++
                 }
-                candidateUserId++
+            } finally {
+                tempApk.delete()
             }
-            tempApk.delete()
             created
         }
     }
@@ -166,7 +197,7 @@ class VirtualContainerEngine(private val context: Context) {
 
     fun launchClone(packageName: String, userId: Int): Boolean {
         return runCatching {
-            DiagnosticLogger.log("LAUNCH", "Menjalankan $packageName (slot #$userId) secara fullscreen")
+            DiagnosticLogger.log("LAUNCH", "Menjalankan $packageName (slot #$userId)")
             BlackBoxCore.get().launchApk(packageName, userId)
         }.onFailure { err ->
             DiagnosticLogger.log("LAUNCH", "Gagal membuka $packageName: ${err.message}")
@@ -199,13 +230,6 @@ class VirtualContainerEngine(private val context: Context) {
             BlackBoxCore.get().stopPackage(packageName, userId)
             BlackBoxCore.get().uninstallPackageAsUser(packageName, userId)
             DiagnosticLogger.log("REMOVE", "Menghapus klon $packageName (slot #$userId)")
-        }
-    }
-
-    private fun ensureUserExists(core: BlackBoxCore, userId: Int) {
-        val exists = runCatching { core.users.any { it.id == userId } }.getOrDefault(false)
-        if (!exists) {
-            runCatching { core.createUser(userId) }
         }
     }
 }

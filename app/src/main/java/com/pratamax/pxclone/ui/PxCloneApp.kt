@@ -1,6 +1,7 @@
 package com.pratamax.pxclone.ui
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -112,6 +113,16 @@ fun PxCloneApp(
     fun persistSnapshot(updated: PxSnapshot) {
         snapshot = updated
         store.save(updated)
+        (context.applicationContext as? com.pratamax.pxclone.PxCloneApplication)
+            ?.updateCachedSettings(updated.settings)
+    }
+
+    BackHandler(enabled = route != PxRoute.DASHBOARD || selectedFolder != null || dashboardSearch.isNotEmpty()) {
+        when {
+            route != PxRoute.DASHBOARD -> route = PxRoute.DASHBOARD
+            dashboardSearch.isNotEmpty() -> dashboardSearch = ""
+            selectedFolder != null -> selectedFolder = null
+        }
     }
 
     fun showToast(msg: String) {
@@ -126,11 +137,15 @@ fun PxCloneApp(
 
     fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?) {
         scope.launch {
-            cloningBannerText = "Menyiapkan $count klon ${app.label} di ruang virtual..."
+            cloningBannerText = "Menyiapkan 1/$count klon ${app.label}..."
             val result = if (externalUri != null) {
-                virtualEngine.cloneFromApkUri(externalUri, count)
+                virtualEngine.cloneFromApkUri(externalUri, count) { cur, tot ->
+                    cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
+                }
             } else {
-                virtualEngine.cloneInstalledApp(app.packageName, count)
+                virtualEngine.cloneInstalledApp(app.packageName, count) { cur, tot ->
+                    cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
+                }
             }
             cloningBannerText = null
             result.onSuccess { created ->
@@ -139,7 +154,7 @@ fun PxCloneApp(
                 showToast("Berhasil menambahkan $created klon ${app.label}")
             }.onFailure { err ->
                 DiagnosticLogger.log("VCLONE", err.message ?: "Gagal klon")
-                showToast(err.message ?: "Gagal membuat klon virtual")
+                showToast(err.message ?: "Gagal membuat klon virtual (cek Log Diagnostik)")
             }
         }
     }
