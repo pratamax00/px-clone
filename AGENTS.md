@@ -30,6 +30,7 @@ File ini berisi aturan wajib bagi AI agent maupun kontributor yang bekerja di re
 4. **Filter GMS di Dashboard**: paket `GmsCore.isGoogleAppOrService(pkg)` wajib tetap disaring dari Home Dashboard dan hanya tampil di menu Komponen GMS Terpasang.
 5. **Tanpa `SharedPreferences` di `attachBaseContext()`**: `PxStore` baru boleh dibaca di `PxCloneApplication.onCreate()` untuk menghindari deadlock saat inisialisasi `Bcore`.
 6. **File aset wajib `Bcore`**: `.gitignore` menyertakan pengecualian `!Bcore/src/main/assets/*.jar` — jangan hapus aturan ini.
+7. **Sinkronisasi wajib UI ↔ FigCraft**: setiap perubahan desain UI di kode Compose **wajib** disinkronkan juga ke `design/px-clone.figcraft` (layar terkait dan papan `11 - Component Kit & Design Tokens`), diverifikasi lewat screenshot agar identik dengan kode, lalu diekspor ulang ke `design/preview.png`.
 
 ## 4. Peta Struktur Kode
 
