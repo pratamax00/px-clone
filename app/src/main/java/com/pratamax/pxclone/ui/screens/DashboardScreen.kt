@@ -1,0 +1,540 @@
+package com.pratamax.pxclone.ui.screens
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudUpload
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.core.storage.CloneMeta
+import com.pratamax.pxclone.data.AppRepository
+import com.pratamax.pxclone.data.InstalledAppItem
+import com.pratamax.pxclone.ui.components.CircleIconAction
+import com.pratamax.pxclone.ui.components.SkeletonGridPlaceholder
+import com.pratamax.pxclone.ui.components.SmallPillTag
+import com.pratamax.pxclone.ui.theme.PxColors
+
+@Composable
+fun DashboardScreen(
+    clones: List<InstalledAppItem>,
+    cloneMetaMap: Map<String, CloneMeta>,
+    folders: List<String>,
+    selectedFolder: String?,
+    onSelectFolder: (String?) -> Unit,
+    isLoading: Boolean,
+    searchQuery: String,
+    onSearchChange: (String) -> Unit,
+    repository: AppRepository,
+    onAddFolder: () -> Unit,
+    onStopActiveClick: () -> Unit,
+    onAddCloneClick: () -> Unit,
+    onSettingsClick: () -> Unit,
+    onTileClick: (InstalledAppItem) -> Unit,
+    onTileMenuClick: (InstalledAppItem) -> Unit
+) {
+    val runningCount = remember(clones) { clones.count { it.isRunning } }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "PX-CLONE",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = PxColors.TextPrimary
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
+                        )
+                        Text(
+                            text = "${clones.size} klon • $runningCount berjalan" +
+                                if (folders.isNotEmpty()) " • ${folders.size} folder" else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PxColors.TextSecondary
+                        )
+                    }
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CircleIconAction(Icons.Rounded.EditNote, PxColors.TextSecondary, onAddCloneClick)
+                    CircleIconAction(Icons.Rounded.CleaningServices, PxColors.TextSecondary, onStopActiveClick)
+                    CircleIconAction(Icons.Rounded.CloudUpload, PxColors.TextSecondary, onSettingsClick)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchChange,
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    placeholder = { Text("Cari aplikasi klon...", color = PxColors.TextMuted) },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = PxColors.TextMuted)
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { onSearchChange("") }) {
+                                Icon(Icons.Rounded.Close, contentDescription = null, tint = PxColors.TextMuted)
+                            }
+                        }
+                    },
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = PxColors.Surface,
+                        unfocusedContainerColor = PxColors.Surface,
+                        focusedBorderColor = PxColors.Primary,
+                        unfocusedBorderColor = PxColors.Border,
+                        focusedTextColor = PxColors.TextPrimary,
+                        unfocusedTextColor = PxColors.TextPrimary
+                    )
+                )
+
+                Surface(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onAddFolder),
+                    color = PxColors.Surface,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, PxColors.Border)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.CreateNewFolder,
+                            contentDescription = "Buat Folder",
+                            tint = PxColors.TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                SmallPillTag("Semua", active = selectedFolder == null) { onSelectFolder(null) }
+                folders.take(3).forEach { folder ->
+                    SmallPillTag(folder, active = selectedFolder == folder) {
+                        onSelectFolder(if (selectedFolder == folder) null else folder)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (isLoading) {
+                SkeletonGridPlaceholder(modifier = Modifier.weight(1f))
+            } else if (clones.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 96.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = if (selectedFolder != null) "Folder \"$selectedFolder\" kosong" else "Belum ada aplikasi klon",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PxColors.TextPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Tekan tombol + di bawah untuk menggandakan aplikasi tanpa batas.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PxColors.TextMuted,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(4),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 100.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    items(items = clones, key = { it.packageName }) { app ->
+                        val meta = cloneMetaMap[app.packageName]
+                        CloneGridTile(
+                            cloneNumber = app.cloneNumber,
+                            isRunning = app.isRunning,
+                            displayName = meta?.customName?.ifBlank { app.label } ?: app.label,
+                            app = app,
+                            repository = repository,
+                            onClick = { onTileClick(app) },
+                            onMenuClick = { onTileMenuClick(app) }
+                        )
+                    }
+                }
+            }
+        }
+
+        // Docked Bottom Navigation Bar
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            color = Color(0xFF0A0A0A)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF1F1F1F))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onStopActiveClick)
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box {
+                            Icon(
+                                imageVector = Icons.Rounded.StopCircle,
+                                contentDescription = "Hentikan",
+                                tint = PxColors.TextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            if (runningCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .align(Alignment.TopEnd)
+                                        .clip(CircleShape)
+                                        .background(PxColors.RunningGreen)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = if (runningCount > 0) "Hentikan ($runningCount)" else "Hentikan",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextSecondary
+                        )
+                    }
+
+                    Surface(
+                        modifier = Modifier
+                            .width(62.dp)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onAddCloneClick),
+                        color = PxColors.Primary,
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Tambah Klon",
+                                tint = PxColors.OnPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onSettingsClick)
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Setelan",
+                            tint = PxColors.TextSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = "Setelan",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CloneGridTile(
+    cloneNumber: Int,
+    isRunning: Boolean,
+    displayName: String,
+    app: InstalledAppItem,
+    repository: AppRepository,
+    onClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "tile_scale"
+    )
+
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = app.packageName) {
+        value = repository.loadAppIcon(app.packageName)
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(0.84f)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
+        color = PxColors.Surface,
+        shape = RoundedCornerShape(14.dp),
+        border = if (isRunning) BorderStroke(1.dp, PxColors.RunningBorder) else null
+    ) {
+        Box(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(18.dp)
+                    .align(Alignment.TopStart)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isRunning) PxColors.RunningGreen else PxColors.SurfaceElevated),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = cloneNumber.toString(),
+                    color = if (isRunning) Color.Black else PxColors.TextPrimary,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "Menu",
+                tint = PxColors.TextMuted,
+                modifier = Modifier
+                    .size(18.dp)
+                    .align(Alignment.TopEnd)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMenuClick)
+                    .padding(2.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (iconBitmap != null) {
+                    Image(
+                        bitmap = iconBitmap!!,
+                        contentDescription = displayName,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(PxColors.SurfaceElevated),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = displayName,
+                    fontSize = 11.sp,
+                    color = PxColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CreateFolderDialog(
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var folderName by remember { mutableStateOf("") }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(20.dp),
+            border = BorderStroke(1.dp, PxColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text("Buat Folder", style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    "Kelompokkan klon agar tampilan dashboard lebih rapi",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PxColors.TextSecondary
+                )
+                Spacer(modifier = Modifier.height(14.dp))
+
+                OutlinedTextField(
+                    value = folderName,
+                    onValueChange = { folderName = it },
+                    placeholder = { Text("Nama folder...", color = PxColors.TextMuted) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = PxColors.Background,
+                        unfocusedContainerColor = PxColors.Background,
+                        focusedBorderColor = PxColors.Primary,
+                        unfocusedBorderColor = PxColors.Border,
+                        focusedTextColor = PxColors.TextPrimary,
+                        unfocusedTextColor = PxColors.TextPrimary
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PxColors.SurfaceElevated)
+                    ) {
+                        Text("Batal", color = PxColors.TextPrimary)
+                    }
+                    Button(
+                        onClick = { if (folderName.isNotBlank()) onSave(folderName.trim()) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
+                    ) {
+                        Text("Simpan", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}

@@ -7,10 +7,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.pratamax.pxclone.core.engine.AppSystemActions
+import com.pratamax.pxclone.core.storage.PxStore
+import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.ui.PxCloneApp
 import com.pratamax.pxclone.ui.theme.PxCloneTheme
-import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
 
@@ -23,19 +25,29 @@ class MainActivity : ComponentActivity() {
         )
 
         enableHighestRefreshRate()
-        val repository = AppRepository(applicationContext)
+
+        val appCtx = applicationContext
+        val repository = AppRepository(appCtx)
+        val store = PxStore(appCtx)
+        val updater = GitHubUpdater(appCtx)
+        val systemActions = AppSystemActions(appCtx)
 
         setContent {
             PxCloneTheme {
-                PxCloneApp(repository = repository)
+                PxCloneApp(
+                    repository = repository,
+                    store = store,
+                    updater = updater,
+                    systemActions = systemActions
+                )
             }
         }
     }
 
-    private fun enableHighestRefreshRate(): Int {
-        return try {
+    private fun enableHighestRefreshRate() {
+        try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                val activeDisplay = display ?: return 60
+                val activeDisplay = display ?: return
                 val currentMode = activeDisplay.mode
                 val bestMode = activeDisplay.supportedModes
                     .filter {
@@ -48,13 +60,9 @@ class MainActivity : ComponentActivity() {
                 window.attributes = window.attributes.apply {
                     preferredDisplayModeId = bestMode.modeId
                 }
-                bestMode.refreshRate.roundToInt()
-            } else {
-                @Suppress("DEPRECATION")
-                windowManager.defaultDisplay.refreshRate.roundToInt()
             }
         } catch (_: Exception) {
-            60
+            // Fallback to system default refresh rate
         }
     }
 }

@@ -1,0 +1,386 @@
+package com.pratamax.pxclone.ui.components
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pratamax.pxclone.BuildConfig
+import com.pratamax.pxclone.ui.theme.PxColors
+
+@Composable
+fun PxSplashScreen() {
+    val infiniteTransition = rememberInfiniteTransition(label = "splash_pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.97f,
+        targetValue = 1.03f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PxColors.Background)
+            .padding(horizontal = 32.dp, vertical = 48.dp)
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(86.dp)
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    }
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(PxColors.Surface)
+                    .border(1.dp, PxColors.Border, RoundedCornerShape(22.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(56.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val backBlade = Path().apply {
+                        moveTo(w * 0.24f, h * 0.34f)
+                        lineTo(w * 0.72f, h * 0.34f)
+                        lineTo(w * 0.54f, h * 0.86f)
+                        lineTo(w * 0.06f, h * 0.86f)
+                        close()
+                    }
+                    val frontBlade = Path().apply {
+                        moveTo(w * 0.44f, h * 0.14f)
+                        lineTo(w * 0.92f, h * 0.14f)
+                        lineTo(w * 0.74f, h * 0.66f)
+                        lineTo(w * 0.26f, h * 0.66f)
+                        close()
+                    }
+                    val accentSlash = Path().apply {
+                        moveTo(w * 0.68f, h * 0.52f)
+                        lineTo(w * 0.94f, h * 0.52f)
+                        lineTo(w * 0.88f, h * 0.68f)
+                        lineTo(w * 0.62f, h * 0.68f)
+                        close()
+                    }
+                    drawPath(backBlade, color = Color(0xFF3F3F46))
+                    drawPath(frontBlade, color = PxColors.Primary)
+                    drawPath(accentSlash, color = PxColors.Accent)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+            Text(
+                text = "PX-CLONE",
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                color = PxColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Manajer klon aplikasi ringan",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PxColors.TextMuted
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .width(200.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+                color = PxColors.Primary,
+                trackColor = PxColors.SurfaceElevated,
+                strokeCap = StrokeCap.Round
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Memuat daftar klon...",
+                style = MaterialTheme.typography.labelMedium,
+                color = PxColors.TextMuted
+            )
+            Spacer(modifier = Modifier.height(22.dp))
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                fontSize = 11.sp,
+                color = Color(0xFF525252)
+            )
+        }
+    }
+}
+
+@Composable
+fun SectionLabel(text: String) {
+    Text(
+        text = text,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        color = PxColors.TextMuted,
+        modifier = Modifier.padding(top = 14.dp, bottom = 8.dp, start = 4.dp)
+    )
+}
+
+@Composable
+fun CircleIconAction(
+    icon: ImageVector,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .size(38.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        color = PxColors.Surface,
+        shape = CircleShape,
+        border = BorderStroke(1.dp, PxColors.Border)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+fun SmallPillTag(
+    text: String,
+    active: Boolean = false,
+    onClick: () -> Unit = {}
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (active) PxColors.Primary else PxColors.Surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp)
+    ) {
+        Text(
+            text = text,
+            fontSize = 11.sp,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (active) PxColors.OnPrimary else PxColors.TextSecondary
+        )
+    }
+}
+
+@Composable
+fun SegmentedTabItem(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick),
+        color = if (selected) PxColors.Primary else Color.Transparent,
+        shape = RoundedCornerShape(9.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+fun AddFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontSize = 11.sp) },
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = PxColors.Primary,
+            selectedLabelColor = PxColors.OnPrimary,
+            containerColor = PxColors.SurfaceElevated,
+            labelColor = PxColors.TextSecondary
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = Color.Transparent,
+            selectedBorderColor = Color.Transparent
+        )
+    )
+}
+
+@Composable
+private fun rememberSkeletonPulseAlpha(): Float {
+    val transition = rememberInfiniteTransition(label = "skeleton_pulse")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.95f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 750, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "skeleton_alpha"
+    )
+    return alpha
+}
+
+@Composable
+fun SkeletonGridPlaceholder(modifier: Modifier = Modifier) {
+    val pulseAlpha = rememberSkeletonPulseAlpha()
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(4),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        userScrollEnabled = false,
+        modifier = modifier
+    ) {
+        items(8) {
+            Surface(
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.84f),
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(Color(0xFF242424))
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(48.dp)
+                            .height(9.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xFF1F1F1F))
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SkeletonAppListPlaceholder() {
+    val pulseAlpha = rememberSkeletonPulseAlpha()
+    Column(modifier = Modifier.fillMaxSize()) {
+        repeat(6) { idx ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .graphicsLayer { alpha = pulseAlpha }
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Color(0xFF242424))
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Box(
+                        modifier = Modifier
+                            .width(116.dp)
+                            .height(12.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFF262626))
+                    )
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(164.dp)
+                            .height(9.dp)
+                            .graphicsLayer { alpha = pulseAlpha }
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(Color(0xFF1E1E1E))
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .width(62.dp)
+                        .height(28.dp)
+                        .graphicsLayer { alpha = pulseAlpha }
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF242424))
+                )
+            }
+            if (idx < 5) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    thickness = 1.dp,
+                    color = Color(0xFF222222)
+                )
+            }
+        }
+    }
+}
