@@ -60,6 +60,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
@@ -80,6 +81,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -1247,6 +1250,12 @@ private fun SettingsScreen(
     onBack: () -> Unit,
     onAction: (String) -> Unit
 ) {
+    var hideRoot by remember { mutableStateOf(true) }
+    var bgNotification by remember { mutableStateOf(false) }
+    var keepAlive by remember { mutableStateOf(false) }
+    var allowScreenshot by remember { mutableStateOf(false) }
+    var infoDialogContent by remember { mutableStateOf<Pair<String, String>?>(null) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1268,6 +1277,20 @@ private fun SettingsScreen(
             }
         }
 
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Color(0xFF222222)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Ketuk ikon (i) di tiap fitur untuk panduan detail & tips penggunaan.",
+                fontSize = 11.sp,
+                color = PxColors.TextSecondary,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+            )
+        }
+
         SectionLabel("TAMPILAN & BAHASA")
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Column {
@@ -1275,7 +1298,7 @@ private fun SettingsScreen(
                     onAction("Tema AMOLED Hitam Pekat aktif")
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
-                SettingRowItem("Bahasa Aplikasi", "Indonesia atau English", "Indonesia", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                SettingRowItem("Bahasa Aplikasi", "Indonesia, English, atau China", "Indonesia", PxColors.SurfaceElevated, PxColors.TextPrimary) {
                     onAction("Bahasa Indonesia aktif")
                 }
             }
@@ -1284,24 +1307,102 @@ private fun SettingsScreen(
         SectionLabel("CADANGAN & PEMULIHAN DATA")
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Column {
-                SettingRowItem("Cadangkan Semua Klon", "Ekspor folder & memo ke .pxclone", "Cadangkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                SettingRowItem("Cadangkan Semua Klon", "Simpan data klon, folder & memo (.pxclone)", "Cadangkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
                     onAction("Fitur ekspor .pxclone tersedia di Fase 4")
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
-                SettingRowItem("Pulihkan dari Cadangan", "Muat ulang dari berkas .pxclone", "Pulihkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                SettingRowItem("Pulihkan dari Cadangan", "Pulihkan data & susunan dari .pxclone", "Pulihkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
                     onAction("Fitur impor .pxclone tersedia di Fase 4")
                 }
             }
         }
 
-        SectionLabel("KEAMANAN & SISTEM")
+        SectionLabel("LAYANAN AKUN & GAME")
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            SettingNavRowItem(
+                title = "Layanan Google Play (GMS)",
+                subtitle = "Untuk game & aplikasi butuh Login Google",
+                onInfoClick = {
+                    infoDialogContent = "Layanan Google Play (GMS)" to
+                        "Diperlukan untuk aplikasi atau game yang memakai Login Google / Play Games."
+                },
+                onClick = { onAction("Pengaturan GMS akan aktif bersama Core Engine") }
+            )
+        }
+
+        SectionLabel("KEAMANAN & ANTI-BLOKIR")
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                SettingToggleRowItem(
+                    title = "Samarkan Root",
+                    subtitle = "Cegah deteksi root pada bank & game",
+                    checked = hideRoot,
+                    onCheckedChange = { hideRoot = it },
+                    onInfoClick = {
+                        infoDialogContent = "Samarkan Root" to
+                            "Menyembunyikan indikator root terhadap aplikasi perbankan, e-wallet, dan game."
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingNavRowItem(
+                    title = "Brankas Rahasia",
+                    subtitle = "Aplikasi tersembunyi & perlindungan privasi",
+                    onInfoClick = null,
+                    onClick = { onAction("Brankas Rahasia siap di Fase 4") }
+                )
+            }
+        }
+
+        SectionLabel("KINERJA, NOTIFIKASI & LAYAR")
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                SettingToggleRowItem(
+                    title = "Notifikasi Latar Belakang",
+                    subtitle = "Jaga mesin aktif agar chat lebih andal",
+                    checked = bgNotification,
+                    onCheckedChange = { bgNotification = it },
+                    onInfoClick = {
+                        infoDialogContent = "Notifikasi Latar Belakang" to
+                            "Menjaga layanan PX-Clone tetap aktif di latar belakang agar pesan dari aplikasi klon masuk tepat waktu."
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingToggleRowItem(
+                    title = "Mode Tetap Aktif (Background)",
+                    subtitle = "Jaga klon terakhir agar tidak restart",
+                    checked = keepAlive,
+                    onCheckedChange = { keepAlive = it },
+                    onInfoClick = {
+                        infoDialogContent = "Mode Tetap Aktif" to
+                            "Menjaga klon yang terakhir digunakan tetap tersimpan di memori agar tidak memuat ulang saat berpindah aplikasi."
+                    }
+                )
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingToggleRowItem(
+                    title = "Izinkan Tangkapan Layar",
+                    subtitle = "Buka blokir screenshot di aplikasi klon",
+                    checked = allowScreenshot,
+                    onCheckedChange = { allowScreenshot = it },
+                    onInfoClick = {
+                        infoDialogContent = "Izinkan Tangkapan Layar" to
+                            "Menghapus pembatasan FLAG_SECURE pada aplikasi klon sehingga tangkapan layar tetap diizinkan."
+                    }
+                )
+            }
+        }
+
+        SectionLabel("INFORMASI & PEMELIHARAAN")
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
             Column {
                 SettingRowItem("Periksa Pembaruan", "Versi saat ini: v${BuildConfig.VERSION_NAME} (GitHub)", "Periksa", PxColors.SurfaceElevated, PxColors.TextPrimary) {
                     onAction("Memeriksa rilis terbaru di github.com/pratamax00/px-clone")
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
-                SettingRowItem("Kembalikan ke Default", "Reset preferensi. Data klon aman.", "Reset", PxColors.SurfaceElevated, PxColors.Accent) {
+                SettingRowItem("Kembalikan ke Default", "Reset preferensi. Data klon tetap aman.", "Reset", PxColors.SurfaceElevated, PxColors.Accent) {
+                    hideRoot = true
+                    bgNotification = false
+                    keepAlive = false
+                    allowScreenshot = false
                     onAction("Pengaturan dikembalikan ke bawaan")
                 }
             }
@@ -1316,6 +1417,100 @@ private fun SettingsScreen(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(32.dp))
+    }
+
+    infoDialogContent?.let { (title, body) ->
+        Dialog(onDismissRequest = { infoDialogContent = null }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(body, style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { infoDialogContent = null },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
+                    ) {
+                        Text("Mengerti", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingToggleRowItem(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onInfoClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(subtitle, fontSize = 11.sp, color = PxColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Rounded.Info, contentDescription = "Info", tint = PxColors.TextMuted, modifier = Modifier.size(18.dp))
+        }
+        Spacer(modifier = Modifier.width(4.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = PxColors.OnPrimary,
+                checkedTrackColor = PxColors.Primary,
+                uncheckedThumbColor = PxColors.TextMuted,
+                uncheckedTrackColor = PxColors.SurfaceElevated,
+                uncheckedBorderColor = Color.Transparent
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingNavRowItem(
+    title: String,
+    subtitle: String,
+    onInfoClick: (() -> Unit)?,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(subtitle, fontSize = 11.sp, color = PxColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (onInfoClick != null) {
+            IconButton(onClick = onInfoClick, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Rounded.Info, contentDescription = "Info", tint = PxColors.TextMuted, modifier = Modifier.size(18.dp))
+            }
+        }
+        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
     }
 }
 
