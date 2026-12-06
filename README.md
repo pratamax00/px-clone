@@ -2,7 +2,22 @@
 
 Aplikasi **Android Virtual App Cloner** open-source yang ringan, **AMOLED Hitam Pekat (`#000000`)**, dan berjalan mulus di layar **120Hz/144Hz**. Dibangun dengan **Kotlin** + **Jetpack Compose** di atas mesin **Virtual Container (`Bcore`)** — semua klon berjalan langsung di dalam PX-Clone **tanpa perlu install APK baru ke HP**, dan tampil **100% fullscreen** tanpa bar atas yang menutupi aplikasi.
 
+Mesin container menggunakan BlackBox (github.com/FBlackBox/BlackBox).
+
 ![PX-Clone UI Preview](./design/preview.png)
+
+## Dokumentasi
+
+| Dokumen | Isi |
+| :--- | :--- |
+| [docs/PRD.md](./docs/PRD.md) | Latar belakang, target pengguna, ruang lingkup MVP, dan batasan teknis |
+| [docs/Tasks.md](./docs/Tasks.md) | Riwayat fase pengerjaan, tonggak, dan rencana berikutnya |
+| [docs/Architecture.md](./docs/Architecture.md) | Lapisan arsitektur, pemisahan kode vs `Bcore`, alur inti, dan peta file |
+| [docs/Decisions.md](./docs/Decisions.md) | Architecture Decision Records (ADR-001 s.d. ADR-006) |
+| [docs/Domain-Rules.md](./docs/Domain-Rules.md) | Aturan filter GMS, penomoran klon, Virtual Device ID, backup, dan status running |
+| [docs/Data-Storage.md](./docs/Data-Storage.md) | Lokasi penyimpanan, skema `PxStore` (`schemaVersion = 1`), dan format `.pxclone` |
+| [docs/Glossary.md](./docs/Glossary.md) | Daftar istilah teknis dan domain PX-Clone |
+| [AGENTS.md](./AGENTS.md) | Aturan kerja, invarian wajib, dan alur rilis untuk agent/kontributor |
 
 ---
 
@@ -40,5 +55,5 @@ Aplikasi **Android Virtual App Cloner** open-source yang ringan, **AMOLED Hitam 
 
 ## Dokumentasi Terkait
 - [CHANGELOG.md](./CHANGELOG.md) — Riwayat perubahan tiap versi.
-- [ROADMAP.md](./ROADMAP.md) — Rencana pengembangan bertahap.
+- [docs/Tasks.md](./docs/Tasks.md) — Riwayat fase dan rencana pengembangan bertahap.
 - [LICENSE](./LICENSE) — Lisensi MIT Open Source.
