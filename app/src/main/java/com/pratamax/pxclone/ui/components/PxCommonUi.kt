@@ -288,35 +288,35 @@ private fun rememberSkeletonPulseAlpha(): Float {
 fun SkeletonGridPlaceholder(modifier: Modifier = Modifier) {
     val pulseAlpha = rememberSkeletonPulseAlpha()
     LazyVerticalGrid(
-        columns = GridCells.Fixed(4),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        columns = GridCells.Fixed(3),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
         userScrollEnabled = false,
         modifier = modifier
     ) {
-        items(8) {
+        items(6) {
             Surface(
-                modifier = Modifier.fillMaxWidth().aspectRatio(0.84f),
+                modifier = Modifier.fillMaxWidth().aspectRatio(0.88f),
                 color = PxColors.Surface,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
-                    modifier = Modifier.fillMaxSize().padding(10.dp),
+                    modifier = Modifier.fillMaxSize().padding(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(46.dp)
                             .graphicsLayer { alpha = pulseAlpha }
-                            .clip(RoundedCornerShape(11.dp))
+                            .clip(RoundedCornerShape(13.dp))
                             .background(Color(0xFF242424))
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Box(
                         modifier = Modifier
-                            .width(48.dp)
-                            .height(9.dp)
+                            .width(64.dp)
+                            .height(10.dp)
                             .graphicsLayer { alpha = pulseAlpha }
                             .clip(RoundedCornerShape(5.dp))
                             .background(Color(0xFF1F1F1F))

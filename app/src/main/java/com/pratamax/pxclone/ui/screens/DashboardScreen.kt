@@ -26,23 +26,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.GridView
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -91,6 +93,8 @@ fun DashboardScreen(
     onSearchChange: (String) -> Unit,
     repository: AppRepository,
     onAddFolder: () -> Unit,
+    onVaultToggle: () -> Unit,
+    isVaultMode: Boolean,
     onStopActiveClick: () -> Unit,
     onAddCloneClick: () -> Unit,
     onSettingsClick: () -> Unit,
@@ -99,6 +103,7 @@ fun DashboardScreen(
     onTileMenuClick: (VirtualCloneItem) -> Unit
 ) {
     val runningCount = remember(clones) { clones.count { it.isRunning } }
+    var isListView by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -141,9 +146,15 @@ fun DashboardScreen(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CircleIconAction(Icons.Rounded.EditNote, PxColors.TextSecondary, onAddCloneClick)
-                    CircleIconAction(Icons.Rounded.CleaningServices, PxColors.TextSecondary, onStopActiveClick)
-                    CircleIconAction(Icons.Rounded.CloudUpload, PxColors.TextSecondary, onSettingsClick)
+                    CircleIconAction(
+                        icon = if (isListView) Icons.Rounded.GridView else Icons.Rounded.ViewAgenda,
+                        tint = PxColors.TextPrimary
+                    ) { isListView = !isListView }
+                    CircleIconAction(
+                        icon = Icons.Rounded.Lock,
+                        tint = if (isVaultMode) PxColors.RunningGreen else PxColors.TextSecondary,
+                        onClick = onVaultToggle
+                    )
                 }
             }
 
@@ -243,20 +254,57 @@ fun DashboardScreen(
                         )
                     }
                 }
+            } else if (isListView) {
+                Surface(
+                    color = PxColors.Surface,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, Color(0xFF222222)),
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = 86.dp)
+                ) {
+                    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
+                        items(items = clones, key = { it.instanceKey }) { app ->
+                            val meta = cloneMetaMap[app.instanceKey]
+                            val name = meta?.customName?.ifBlank { app.label } ?: app.label
+                            val sub = when {
+                                app.isRunning -> "Berjalan"
+                                !meta?.folder.isNullOrBlank() -> meta!!.folder
+                                else -> "Siap"
+                            }
+                            CloneListRowItem(
+                                cloneNumber = app.cloneNumber,
+                                isRunning = app.isRunning,
+                                displayName = name,
+                                subLabel = sub,
+                                packageName = app.packageName,
+                                repository = repository,
+                                onClick = { onTileClick(app) },
+                                onLongClick = { onTileLongClick(app) },
+                                onMenuClick = { onTileMenuClick(app) }
+                            )
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF222222))
+                        }
+                    }
+                }
             } else {
                 LazyVerticalGrid(
-                    columns = GridCells.Fixed(4),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    columns = GridCells.Fixed(3),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                     contentPadding = PaddingValues(bottom = 100.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     items(items = clones, key = { it.instanceKey }) { app ->
                         val meta = cloneMetaMap[app.instanceKey]
+                        val sub = when {
+                            app.isRunning -> "Berjalan"
+                            !meta?.folder.isNullOrBlank() -> meta!!.folder
+                            else -> "Siap"
+                        }
                         CloneGridTile(
                             cloneNumber = app.cloneNumber,
                             isRunning = app.isRunning,
                             displayName = meta?.customName?.ifBlank { app.label } ?: app.label,
+                            subLabel = sub,
                             packageName = app.packageName,
                             repository = repository,
                             onClick = { onTileClick(app) },
@@ -372,6 +420,7 @@ private fun CloneGridTile(
     cloneNumber: Int,
     isRunning: Boolean,
     displayName: String,
+    subLabel: String,
     packageName: String,
     repository: AppRepository,
     onClick: () -> Unit,
@@ -381,7 +430,7 @@ private fun CloneGridTile(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1f,
+        targetValue = if (isPressed) 0.95f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium
@@ -396,12 +445,12 @@ private fun CloneGridTile(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(0.84f)
+            .aspectRatio(0.88f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -409,22 +458,23 @@ private fun CloneGridTile(
                 onLongClick = onLongClick
             ),
         color = PxColors.Surface,
-        shape = RoundedCornerShape(14.dp),
-        border = if (isRunning) BorderStroke(1.dp, PxColors.RunningBorder) else null
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else Color(0xFF222222))
     ) {
-        Box(modifier = Modifier.fillMaxSize().padding(6.dp)) {
+        Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
             Box(
                 modifier = Modifier
-                    .size(18.dp)
+                    .height(20.dp)
                     .align(Alignment.TopStart)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isRunning) PxColors.RunningGreen else PxColors.SurfaceElevated),
+                    .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
+                    .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = cloneNumber.toString(),
-                    color = if (isRunning) Color.Black else PxColors.TextPrimary,
-                    fontSize = 9.sp,
+                    text = "#$cloneNumber",
+                    color = if (isRunning) Color.Black else Color(0xFFD4D4D4),
+                    fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -448,7 +498,7 @@ private fun CloneGridTile(
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(top = 12.dp),
+                    .padding(top = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (iconBitmap != null) {
@@ -456,29 +506,96 @@ private fun CloneGridTile(
                         bitmap = iconBitmap!!,
                         contentDescription = displayName,
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(13.dp))
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(11.dp))
+                            .size(46.dp)
+                            .clip(RoundedCornerShape(13.dp))
                             .background(PxColors.SurfaceElevated),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
                     }
                 }
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = displayName,
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
                     color = PxColors.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Text(
+                    text = subLabel,
+                    fontSize = 10.sp,
+                    color = if (isRunning) PxColors.RunningGreen else PxColors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CloneListRowItem(
+    cloneNumber: Int,
+    isRunning: Boolean,
+    displayName: String,
+    subLabel: String,
+    packageName: String,
+    repository: AppRepository,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMenuClick: () -> Unit
+) {
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
+        value = repository.loadAppIcon(packageName)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (iconBitmap != null) {
+            Image(
+                bitmap = iconBitmap!!,
+                contentDescription = displayName,
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+            )
+        } else {
+            Box(
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(PxColors.SurfaceElevated),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
+            }
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(displayName, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
+                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                ) {
+                    Text("#$cloneNumber", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (isRunning) Color.Black else PxColors.TextSecondary)
+                }
+            }
+            Text(subLabel, fontSize = 11.sp, color = if (isRunning) PxColors.RunningGreen else PxColors.TextMuted)
+        }
+        IconButton(onClick = onMenuClick) {
+            Icon(Icons.Rounded.MoreVert, contentDescription = "Menu", tint = PxColors.TextSecondary)
         }
     }
 }

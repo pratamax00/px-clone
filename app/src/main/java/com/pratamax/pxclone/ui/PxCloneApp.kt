@@ -99,6 +99,7 @@ fun PxCloneApp(
 
     var dashboardSearch by remember { mutableStateOf("") }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var isVaultMode by remember { mutableStateOf(false) }
     var addSearch by remember { mutableStateOf("") }
     var addFilter by remember { mutableStateOf(AddAppFilter.USER) }
 
@@ -229,18 +230,18 @@ fun PxCloneApp(
         DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual & ${hostApps.size} aplikasi HP.")
     }
 
-    val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, snapshot) {
+    val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, isVaultMode, snapshot) {
         derivedStateOf {
             val q = dashboardSearch.trim().lowercase(Locale.getDefault())
             virtualClones.filter { item ->
                 val meta = snapshot.cloneMeta[item.instanceKey]
-                val notHidden = meta?.isHiddenInVault != true
+                val matchesVault = if (isVaultMode) meta?.isHiddenInVault == true else meta?.isHiddenInVault != true
                 val matchesFolder = selectedFolder == null || meta?.folder == selectedFolder
                 val displayName = meta?.customName?.ifBlank { item.label } ?: item.label
                 val matchesQuery = q.isEmpty() ||
                     displayName.lowercase(Locale.getDefault()).contains(q) ||
                     item.packageName.lowercase(Locale.getDefault()).contains(q)
-                notHidden && matchesFolder && matchesQuery
+                matchesVault && matchesFolder && matchesQuery
             }
         }
     }
@@ -321,6 +322,11 @@ fun PxCloneApp(
                             onSearchChange = { dashboardSearch = it },
                             repository = repository,
                             onAddFolder = { showCreateFolderDialog = true },
+                            onVaultToggle = {
+                                isVaultMode = !isVaultMode
+                                showToast(if (isVaultMode) "Menampilkan Brankas Rahasia" else "Kembali ke Dashboard Utama")
+                            },
+                            isVaultMode = isVaultMode,
                             onStopActiveClick = {
                                 scope.launch {
                                     val stopped = virtualEngine.stopAllRunning(virtualClones)
