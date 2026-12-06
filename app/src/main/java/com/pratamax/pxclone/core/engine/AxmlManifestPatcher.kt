@@ -52,12 +52,29 @@ object AxmlManifestPatcher {
             if (isUtf8) readUtf8String(axmlBytes, pos) else readUtf16String(axmlBytes, pos)
         }
 
+        val providerSuffixes = listOf(
+            ".fileprovider",
+            ".provider",
+            ".contentprovider",
+            ".androidx-startup",
+            ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+            ".permission.",
+            ".firebaseinitprovider",
+            ".workmanager-init",
+            ".lifecycle-process",
+            ".mlkitinitprovider"
+        )
+
         var replacedCount = 0
         for (i in decodedStrings.indices) {
             val s = decodedStrings[i]
+            val lower = s.lowercase()
+            val isPackageScopedAuthorityOrPerm = s.startsWith("$originalPackage.") &&
+                providerSuffixes.any { lower.contains(it.lowercase()) }
+
             val updated = when {
                 s == originalPackage -> newPackage
-                s.startsWith("$originalPackage.") -> newPackage + s.removePrefix(originalPackage)
+                isPackageScopedAuthorityOrPerm -> newPackage + s.removePrefix(originalPackage)
                 !customLabel.isNullOrBlank() && !originalLabel.isNullOrBlank() && s == originalLabel -> customLabel
                 else -> s
             }

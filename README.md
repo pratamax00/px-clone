@@ -1,55 +1,46 @@
 # PX-Clone
 
-Open-source, lightweight, **120Hz-ready** Android App Cloner built from scratch with **Kotlin**, **Jetpack Compose**, and **AMOLED Monochrome** design (`#000000`).
-
-> **Hobby Project** — Standalone Static APK Cloner with unlimited clone count, zero background container overhead, and 100% fullscreen native app execution.
+Aplikasi **Android App Cloner** open-source yang ringan, **AMOLED Hitam Pekat (`#000000`)**, dan berjalan mulus di layar **120Hz/144Hz**. Dibangun dari nol menggunakan **Kotlin** + **Jetpack Compose** dengan mesin **Static APK Cloner** sehingga aplikasi hasil klon berjalan 100% fullscreen native tanpa bar/overlay yang menutupi layar.
 
 ![PX-Clone UI Preview](./design/preview.png)
 
-## Key Features
-- **Static APK Cloning Engine** — Extracts APK, patches binary `AndroidManifest.xml` (`packageName`, provider `authorities`, label), aligns `resources.arsc` (4-byte) & `.so` native libraries (4KB), signs with **APK Signature Scheme v1/v2/v3** (`apksig` + local persistent RSA-2048 keystore), and installs standalone.
-- **100% Fullscreen Native Clones** — Cloned apps run natively edge-to-edge without any container overlay bar covering the top UI.
-- **Unlimited Clones & Batch Duplication** — Clone 1, 5, 10, 25, or type any custom number without artificial limits.
-- **Install from Local `.apk` File** — Pick any `.apk` from Downloads/storage and clone it directly.
-- **AMOLED Monochrome 120Hz UI** — True `#000000` black, docked bottom navigation (`Hentikan` | `+` | `Setelan`), 4-column dashboard grid with per-app clone badges (green when running), lightweight 120fps skeleton loading, and spring animations.
-- **Organization & Backup (`.pxclone`)** — Folders, per-clone rename, account memos, versioned JSON backup/restore (`schemaVersion = 1`), and Diagnostic Log viewer.
-- **In-App GitHub Auto-Updater** — Checks `pratamax00/px-clone` GitHub Releases, displays changelog, downloads APK with live progress, and installs directly from inside the app.
+---
 
-## Project Structure
-```text
-app/src/main/java/com/pratamax/pxclone/
-├── MainActivity.kt                  # Edge-to-edge & automatic highest refresh rate lock (120Hz+)
-├── core/
-│   ├── engine/
-│   │   ├── AxmlManifestPatcher.kt   # Pure-Kotlin binary AndroidManifest.xml StringPool patcher
-│   │   ├── LocalKeystoreManager.kt  # Persistent local RSA-2048 PKCS#12 keystore generator
-│   │   ├── StaticApkCloner.kt       # Extract, 4B/4KB align, v1/v2/v3 sign & FileProvider install
-│   │   └── CloneEngine.kt           # App launch, storage settings, uninstall & DiagnosticLogger
-│   ├── storage/
-│   │   └── PxStore.kt               # Versioned persistent storage & .pxclone JSON backup/restore
-│   └── updater/
-│       └── GitHubUpdater.kt         # In-App GitHub Releases checker & APK downloader/installer
-├── data/
-│   └── AppRepository.kt             # Async PackageManager scanner & icon bitmap cache
-└── ui/
-    ├── PxCloneApp.kt                # Route orchestrator & Android ActivityResult launchers
-    ├── components/
-    │   ├── PxCommonUi.kt            # Twin-prism Splash screen, 120fps Skeleton placeholders
-    │   └── CloningProgressDialog.kt # Live 4-step cloning pipeline modal
-    ├── screens/
-    │   ├── DashboardScreen.kt       # 4-col grid, folders, running badges & docked bottom nav
-    │   ├── AddCloneScreen.kt        # Segmented filter, APK file import & unlimited batch dialog
-    │   ├── CloneMenuSheet.kt        # Per-clone menu (rename, memo, folder, lock, vault, delete)
-    │   └── SettingsScreen.kt        # All system settings, toggles, info dialogs & In-App Updater
-    └── theme/
-        └── Theme.kt                 # AMOLED Monochrome (#000000 / #141414 / #FFFFFF / #FF4D00)
-```
+## Fitur Utama
+- **Static APK Cloning Engine (Android 8–16 Ready)**
+  - Ekstrak APK terinstall maupun dari berkas `.apk` lokal (**Pasang dari Berkas APK**).
+  - Patch binary `AndroidManifest.xml` (ganti `packageName`, `authorities` provider, dan label) tanpa merusak class DEX.
+  - Alignment otomatis **4-byte (`resources.arsc`)** dan **16KB (`.so`)** untuk kompatibilitas Android 15/16.
+  - Tanda tangan lokal **APK Signature Scheme v1/v2/v3** (`apksig` + keystore RSA-2048 lokal).
+- **Klon Tanpa Batas (Unlimited)** — Gandakan 1, 5, 10, 25, atau ketik angka bebas tanpa limit maksimal.
+- **Dashboard Grid 4 Kolom + Status Live** — Badge nomor per-aplikasi yang otomatis berubah **hijau** saat aplikasi sedang aktif, lengkap dengan filter **Folder**, pencarian cepat, dan docked bottom bar (**Hentikan** | **`+`** | **Setelan**).
+- **Menu Opsi Klon (`⋮`)** — Ganti nama, **Catatan Akun / Memo**, pindah folder, kunci sandi, Brankas Rahasia, Klon +1, Klon Banyak, buka penyimpanan, dan hapus klon.
+- **Cadangan `.pxclone` Berversi** — Ekspor & pulihkan folder, memo, dan preferensi lewat file JSON berversi (`schemaVersion = 1`).
+- **Update Langsung dari Aplikasi** — Cek rilis terbaru di GitHub Releases, unduh APK dengan progress bar, dan pasang langsung dari menu **Pengaturan Sistem**.
 
-## Releases & CI/CD
-- **Android CI** (`.github/workflows/android-ci.yml`): Builds debug APK on every push to `main`.
-- **Release APK** (`.github/workflows/release.yml`): Publishes downloadable APKs to GitHub Releases on every `v*` tag for the In-App Updater.
+---
 
-See [CHANGELOG.md](./CHANGELOG.md) and [ROADMAP.md](./ROADMAP.md) for version history and upcoming milestones.
+## Cara Unduh & Pasang
+1. Buka halaman [**Releases**](https://github.com/pratamax00/px-clone/releases) terbaru.
+2. Unduh file **`PX-Clone-vX.Y.Z.apk`** (Signed Release APK, siap pasang di Android 8–16).
+3. Pasang di HP Android kamu (izinkan pemasangan dari sumber ini jika diminta).
+4. Untuk pembaruan berikutnya, cukup buka **Setelan → Periksa Pembaruan** langsung dari dalam aplikasi.
 
-## License
-MIT License — see [LICENSE](./LICENSE).
+---
+
+## Arsitektur Proyek
+| Modul | Lokasi | Fungsi |
+| :--- | :--- | :--- |
+| **Cloning Engine** | `core/engine/` | `AxmlManifestPatcher`, `LocalKeystoreManager`, `StaticApkCloner`, `DiagnosticLogger` |
+| **Storage & Backup** | `core/storage/` | `PxStore` (penyimpanan persisten + ekspor/impor `.pxclone`) |
+| **In-App Updater** | `core/updater/` | `GitHubUpdater` (cek GitHub Releases API, unduh & pasang APK) |
+| **App Scanner** | `data/` | `AppRepository` (scan `PackageManager` async + cache ikon 120fps) |
+| **UI Screens** | `ui/screens/` | `DashboardScreen`, `AddCloneScreen`, `CloneMenuSheet`, `SettingsScreen` |
+| **UI Components** | `ui/components/` | `PxSplashScreen` (Twin-Prism), `SkeletonGrid/List`, `CloningProgressDialog` |
+
+---
+
+## Dokumentasi Terkait
+- [CHANGELOG.md](./CHANGELOG.md) — Riwayat perubahan tiap versi.
+- [ROADMAP.md](./ROADMAP.md) — Rencana pengembangan bertahap.
+- [LICENSE](./LICENSE) — Lisensi MIT Open Source.

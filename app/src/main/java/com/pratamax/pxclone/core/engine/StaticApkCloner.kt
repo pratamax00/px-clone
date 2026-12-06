@@ -226,8 +226,8 @@ class StaticApkCloner(
                         val crc = CRC32().apply { update(rawBytes) }
                         outEntry.crc = crc.value
 
-                        // Ensure 4-byte alignment for resources.arsc and 4096-byte page alignment for .so
-                        val align = if (name.endsWith(".so")) 4096L else 4L
+                        // Ensure 4-byte alignment for resources.arsc and 16KB page alignment for .so (Android 15/16)
+                        val align = if (name.endsWith(".so")) 16384L else 4L
                         val nameLen = name.toByteArray(StandardCharsets.UTF_8).size
                         val headerBase = 30L + nameLen
                         val currentOffset = countingOut.count + headerBase
