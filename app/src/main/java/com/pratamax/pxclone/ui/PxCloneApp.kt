@@ -34,7 +34,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -118,6 +122,7 @@ fun PxCloneApp(
 
     val gmsSupported = remember { virtualEngine.isGmsSupported() }
     var gmsInstalled by remember { mutableStateOf(virtualEngine.isGmsInstalled()) }
+    var gmsComponents by remember { mutableStateOf<List<VirtualCloneItem>>(emptyList()) }
     var isGmsBusy by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -145,7 +150,19 @@ fun PxCloneApp(
     fun refreshVirtualClones() {
         scope.launch {
             virtualClones = virtualEngine.listClones()
+            gmsComponents = virtualEngine.listGmsComponents()
         }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshVirtualClones()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?) {
@@ -232,9 +249,11 @@ fun PxCloneApp(
         DiagnosticLogger.log("APP", "Memulai PX-Clone Virtual Container...")
         val hostDeferred = async { repository.loadInstalledApps() }
         val clonesDeferred = async { virtualEngine.listClones() }
+        val gmsDeferred = async { virtualEngine.listGmsComponents() }
         delay(420L)
         isSplashVisible = false
         virtualClones = clonesDeferred.await()
+        gmsComponents = gmsDeferred.await()
         hostApps = hostDeferred.await()
         isLoadingApps = false
         DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual & ${hostApps.size} aplikasi HP.")
@@ -424,6 +443,7 @@ fun PxCloneApp(
                             updater = updater,
                             gmsSupported = gmsSupported,
                             gmsInstalled = gmsInstalled,
+                            gmsComponents = gmsComponents,
                             isGmsBusy = isGmsBusy,
                             onToggleGms = { enable ->
                                 isGmsBusy = true
@@ -432,6 +452,7 @@ fun PxCloneApp(
                                     isGmsBusy = false
                                     res.onSuccess { active ->
                                         gmsInstalled = active
+                                        refreshVirtualClones()
                                         showToast(
                                             if (active) "Layanan Google Play (GMS) berhasil dipasang"
                                             else "Layanan Google Play (GMS) dihapus dari ruang virtual"

@@ -2,6 +2,12 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.4] — 2026-12-06
+- **Perbaikan Status Berjalan Real-Time:** Mengganti cek proses klon ke `BActivityManager.get().getRunningAppProcesses(...)` + auto-refresh saat kembali ke aplikasi (`ON_RESUME`) agar status `Berjalan` & hitungan `N berjalan` akurat.
+- **Filter Paket Sistem GMS dari Home Dashboard:** Paket sistem Google (`Google Play Services`, `ConfigUpdater`, `GSF`, dll.) disembunyikan otomatis dari Home Dashboard agar tetap bersih dan dipindahkan ke tempat khusus di **Setelan → Komponen GMS Terpasang**.
+- **Logo Hitam Pekat AMOLED:** Ikon & Splash Screen diperbarui ke latar hitam pekat `#000000` dengan monogram **`PX`** putih `#FFFFFF` se-tema MuseBox versi dark.
+- **Perbaikan Warna Menu Opsi Singkat:** Aksi `Hentikan Paksa` kini berwarna putih bersih (tidak lagi hijau).
+
 ## [v0.2.3] — 2026-12-06
 - **ID Perangkat Virtual (Acak ID):** Tambah menu `ID Perangkat` di opsi klon (`⋮`) dengan modal *Identitas Perangkat Virtual* (Model HP, Brand, Android ID, IMEI, MAC Address, Build ID) + tombol `Acak ID Baru`.
 - **Notifikasi Update Floating In-App:** Banner pil melayang otomatis di bagian atas Dashboard saat versi baru tersedia di GitHub Releases (bukan notifikasi sistem Android), lengkap dengan progres unduhan & pasang langsung.

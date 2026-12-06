@@ -3,19 +3,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Clean MuseBox-sibling bold ocean-blue PX ribbon monogram -->
+    <!-- Pure AMOLED dark theme: crisp white PX ribbon monogram -->
     <path
         android:fillColor="#00000000"
         android:pathData="M28,74 L28,34 L46,34 C54,34 58,39 58,46 C58,53 54,58 46,58 L30,58"
         android:strokeWidth="8.5"
-        android:strokeColor="#0284C7"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
     <path
         android:fillColor="#00000000"
         android:pathData="M56,48 L78,74 M78,48 L56,74"
         android:strokeWidth="8.5"
-        android:strokeColor="#0EA5E9"
+        android:strokeColor="#FFFFFF"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

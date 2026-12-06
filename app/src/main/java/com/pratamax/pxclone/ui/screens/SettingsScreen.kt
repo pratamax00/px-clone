@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.BuildConfig
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
+import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.core.updater.ReleaseInfo
@@ -66,6 +67,7 @@ fun SettingsScreen(
     updater: GitHubUpdater,
     gmsSupported: Boolean,
     gmsInstalled: Boolean,
+    gmsComponents: List<VirtualCloneItem>,
     isGmsBusy: Boolean,
     onToggleGms: (Boolean) -> Unit,
     onUpdateSettings: (PxSettings) -> Unit,
@@ -78,6 +80,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var infoDialogContent by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showLogDialog by remember { mutableStateOf(false) }
+    var showGmsComponentsDialog by remember { mutableStateOf(false) }
 
     var isCheckingUpdate by remember { mutableStateOf(false) }
     var availableRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
@@ -157,27 +160,38 @@ fun SettingsScreen(
 
         SectionLabel("LAYANAN AKUN & GAME")
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-            SettingToggleRowItem(
-                title = "Layanan Google Play (GMS)",
-                subtitle = when {
-                    !gmsSupported -> "GMS tidak tersedia di perangkat ini"
-                    isGmsBusy -> "Memproses layanan Google Play..."
-                    gmsInstalled -> "Terpasang — Login Google & Play Games aktif"
-                    else -> "Belum dipasang — Aktifkan untuk Login Google"
-                },
-                checked = gmsInstalled,
-                onCheckedChange = { enable ->
-                    if (!gmsSupported) {
-                        onAction("Perangkat tidak memiliki paket GMS yang didukung")
-                    } else if (!isGmsBusy) {
-                        onToggleGms(enable)
+            Column {
+                SettingToggleRowItem(
+                    title = "Layanan Google Play (GMS)",
+                    subtitle = when {
+                        !gmsSupported -> "GMS tidak tersedia di perangkat ini"
+                        isGmsBusy -> "Memproses layanan Google Play..."
+                        gmsInstalled -> "Terpasang — Login Google & Play Games aktif"
+                        else -> "Belum dipasang — Aktifkan untuk Login Google"
+                    },
+                    checked = gmsInstalled,
+                    onCheckedChange = { enable ->
+                        if (!gmsSupported) {
+                            onAction("Perangkat tidak memiliki paket GMS yang didukung")
+                        } else if (!isGmsBusy) {
+                            onToggleGms(enable)
+                        }
+                    },
+                    onInfoClick = {
+                        infoDialogContent = "Layanan Google Play (GMS)" to
+                            "Memasang layanan Google Play Services ke dalam ruang virtual PX-Clone agar aplikasi dan game yang memakai Login Google / Play Games dapat berjalan lancar. Paket sistem GMS disembunyikan otomatis dari Home Dashboard agar tetap rapi."
                     }
-                },
-                onInfoClick = {
-                    infoDialogContent = "Layanan Google Play (GMS)" to
-                        "Memasang layanan Google Play Services ke dalam ruang virtual PX-Clone agar aplikasi dan game yang memakai Login Google / Play Games dapat berjalan lancar."
+                )
+                if (gmsInstalled || gmsComponents.isNotEmpty()) {
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                    SettingNavRowItem(
+                        title = "Komponen GMS Terpasang",
+                        subtitle = "${gmsComponents.size} layanan sistem Google di ruang virtual",
+                        onInfoClick = null,
+                        onClick = { showGmsComponentsDialog = true }
+                    )
                 }
-            )
+            }
         }
 
         SectionLabel("KEAMANAN & ANTI-BLOKIR")
@@ -387,6 +401,73 @@ fun SettingsScreen(
                             )
                         ) { Text("Tutup", fontWeight = FontWeight.SemiBold) }
                     }
+                }
+            }
+        }
+    }
+
+    if (showGmsComponentsDialog) {
+        Dialog(onDismissRequest = { showGmsComponentsDialog = false }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("Komponen GMS Virtual", style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        "Paket sistem Google ini berjalan di latar belakang untuk Login Google & disembunyikan dari Home Dashboard.",
+                        fontSize = 11.sp,
+                        color = PxColors.TextMuted
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = PxColors.Background,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(240.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
+                        ) {
+                            if (gmsComponents.isEmpty()) {
+                                Text("Belum ada komponen GMS terpasang.", fontSize = 12.sp, color = PxColors.TextMuted)
+                            } else {
+                                gmsComponents.forEachIndexed { idx, item ->
+                                    if (idx > 0) {
+                                        HorizontalDivider(color = Color(0xFF1F1F1F))
+                                    }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(item.label, fontSize = 12.sp, fontWeight = FontWeight.Medium, color = PxColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                            Text(item.packageName, fontSize = 10.sp, color = PxColors.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        }
+                                        Text(
+                                            text = if (item.isRunning) "Aktif" else "Siap",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (item.isRunning) PxColors.RunningGreen else PxColors.TextMuted
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Button(
+                        onClick = { showGmsComponentsDialog = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
+                    ) { Text("Tutup", fontWeight = FontWeight.SemiBold) }
                 }
             }
         }

@@ -889,7 +889,7 @@ fun CloneQuickActionDialog(
                     Column {
                         QuickMenuRow("Buka Aplikasi", PxColors.TextPrimary) { onDismiss(); onLaunch() }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
-                        QuickMenuRow("Hentikan Paksa", if (app.isRunning) PxColors.RunningGreen else PxColors.TextSecondary) {
+                        QuickMenuRow("Hentikan Paksa", if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted) {
                             onDismiss(); onStop()
                         }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))

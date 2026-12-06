@@ -9,6 +9,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.GmsCore
+import top.niunaijun.blackbox.fake.frameworks.BActivityManager
 import java.io.File
 
 @Immutable
@@ -40,6 +41,8 @@ class VirtualContainerEngine(private val context: Context) {
             val apps = runCatching { core.getInstalledApplications(0, uid) }.getOrDefault(emptyList())
             for (appInfo in apps) {
                 val pkg = appInfo.packageName ?: continue
+                if (GmsCore.isGoogleAppOrService(pkg)) continue
+
                 val nextNum = (perPackageCounter[pkg] ?: 0) + 1
                 perPackageCounter[pkg] = nextNum
 
@@ -47,9 +50,7 @@ class VirtualContainerEngine(private val context: Context) {
                     pm.getApplicationLabel(appInfo)?.toString()?.trim()?.ifEmpty { pkg } ?: pkg
                 }.getOrElse { pkg }
 
-                val running = runCatching {
-                    BlackBoxCore.isRunningApplication(pkg, uid)
-                }.getOrDefault(false)
+                val running = isCloneRunning(pkg, uid)
 
                 result.add(
                     VirtualCloneItem(
@@ -63,6 +64,44 @@ class VirtualContainerEngine(private val context: Context) {
             }
         }
         result
+    }
+
+    suspend fun listGmsComponents(): List<VirtualCloneItem> = withContext(Dispatchers.IO) {
+        val core = BlackBoxCore.get()
+        val pm = context.packageManager
+        val userIds = runCatching { core.users.map { it.id } }
+            .getOrDefault(emptyList())
+            .ifEmpty { listOf(0) }
+            .sorted()
+
+        val result = mutableListOf<VirtualCloneItem>()
+        for (uid in userIds) {
+            val apps = runCatching { core.getInstalledApplications(0, uid) }.getOrDefault(emptyList())
+            for (appInfo in apps) {
+                val pkg = appInfo.packageName ?: continue
+                if (!GmsCore.isGoogleAppOrService(pkg)) continue
+                val label = runCatching {
+                    pm.getApplicationLabel(appInfo)?.toString()?.trim()?.ifEmpty { pkg } ?: pkg
+                }.getOrElse { pkg }
+                result.add(
+                    VirtualCloneItem(
+                        packageName = pkg,
+                        userId = uid,
+                        cloneNumber = uid + 1,
+                        label = label,
+                        isRunning = isCloneRunning(pkg, uid)
+                    )
+                )
+            }
+        }
+        result
+    }
+
+    private fun isCloneRunning(packageName: String, userId: Int): Boolean {
+        return runCatching {
+            val info = BActivityManager.get().getRunningAppProcesses(packageName, userId)
+            !info?.mAppProcessInfoList.isNullOrEmpty()
+        }.getOrDefault(false)
     }
 
     suspend fun cloneInstalledApp(

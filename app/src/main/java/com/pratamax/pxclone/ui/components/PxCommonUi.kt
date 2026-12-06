@@ -84,7 +84,8 @@ fun PxSplashScreen() {
                         scaleY = pulseScale
                     }
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White),
+                    .background(Color.Black)
+                    .border(1.dp, Color(0xFF262626), RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.size(56.dp)) {
@@ -107,12 +108,12 @@ fun PxSplashScreen() {
                     }
                     drawPath(
                         pPath,
-                        color = Color(0xFF0284C7),
+                        color = Color.White,
                         style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
                     drawPath(
                         xPath,
-                        color = Color(0xFF0EA5E9),
+                        color = Color.White,
                         style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
                 }
