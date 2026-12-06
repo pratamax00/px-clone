@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,6 +64,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -96,6 +98,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -335,39 +338,43 @@ private fun PxSplashScreen() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(96.dp)
+                    .size(86.dp)
                     .graphicsLayer {
                         scaleX = pulseScale
                         scaleY = pulseScale
                     }
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(RoundedCornerShape(22.dp))
                     .background(PxColors.Surface)
-                    .border(1.dp, PxColors.Border, RoundedCornerShape(26.dp)),
+                    .border(1.dp, PxColors.Border, RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Box(modifier = Modifier.size(56.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .align(Alignment.TopStart)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF262626))
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .align(Alignment.BottomEnd)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(PxColors.Primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(PxColors.Accent)
-                        )
+                Canvas(modifier = Modifier.size(56.dp)) {
+                    val w = size.width
+                    val h = size.height
+                    val backBlade = Path().apply {
+                        moveTo(w * 0.24f, h * 0.34f)
+                        lineTo(w * 0.72f, h * 0.34f)
+                        lineTo(w * 0.54f, h * 0.86f)
+                        lineTo(w * 0.06f, h * 0.86f)
+                        close()
                     }
+                    val frontBlade = Path().apply {
+                        moveTo(w * 0.44f, h * 0.14f)
+                        lineTo(w * 0.92f, h * 0.14f)
+                        lineTo(w * 0.74f, h * 0.66f)
+                        lineTo(w * 0.26f, h * 0.66f)
+                        close()
+                    }
+                    val accentSlash = Path().apply {
+                        moveTo(w * 0.68f, h * 0.52f)
+                        lineTo(w * 0.94f, h * 0.52f)
+                        lineTo(w * 0.88f, h * 0.68f)
+                        lineTo(w * 0.62f, h * 0.68f)
+                        close()
+                    }
+                    drawPath(backBlade, color = Color(0xFF3F3F46))
+                    drawPath(frontBlade, color = PxColors.Primary)
+                    drawPath(accentSlash, color = PxColors.Accent)
                 }
             }
 
@@ -602,86 +609,94 @@ private fun DashboardScreen(
             }
         }
 
-        // Floating Segmented Dock
+        // Docked Bottom Navigation Bar
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 18.dp),
-            color = PxColors.Surface,
-            shape = RoundedCornerShape(31.dp),
-            border = BorderStroke(1.dp, Color(0xFF2A2A2A)),
-            shadowElevation = 12.dp
+                .fillMaxWidth(),
+            color = Color(0xFF0A0A0A)
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
+            Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
+                HorizontalDivider(thickness = 1.dp, color = Color(0xFF1F1F1F))
+                Row(
                     modifier = Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onBoostClick),
-                    color = PxColors.SurfaceElevated,
-                    shape = RoundedCornerShape(22.dp)
+                        .fillMaxWidth()
+                        .height(68.dp)
+                        .padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    Column(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onBoostClick)
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(7.dp)
-                                .clip(CircleShape)
-                                .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
-                        )
+                        Box {
+                            Icon(
+                                imageVector = Icons.Rounded.StopCircle,
+                                contentDescription = "Hentikan",
+                                tint = PxColors.TextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            if (runningCount > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .align(Alignment.TopEnd)
+                                        .clip(CircleShape)
+                                        .background(PxColors.RunningGreen)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "Bersih ($runningCount)",
-                            fontSize = 12.sp,
+                            text = if (runningCount > 0) "Hentikan ($runningCount)" else "Hentikan",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = PxColors.TextPrimary
+                            color = PxColors.TextSecondary
                         )
                     }
-                }
 
-                Surface(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onAddCloneClick),
-                    color = PxColors.Primary,
-                    shape = RoundedCornerShape(22.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        modifier = Modifier
+                            .width(62.dp)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onAddCloneClick),
+                        color = PxColors.Primary,
+                        shape = RoundedCornerShape(14.dp)
                     ) {
-                        Text(
-                            text = "+ Klon",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = PxColors.OnPrimary
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = "Tambah Klon",
+                                tint = PxColors.OnPrimary,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
                     }
-                }
 
-                Surface(
-                    modifier = Modifier
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .clickable(onClick = onSettingsClick),
-                    color = PxColors.SurfaceElevated,
-                    shape = RoundedCornerShape(22.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.Center
+                    Column(
+                        modifier = Modifier
+                            .width(96.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onSettingsClick)
+                            .padding(vertical = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = "Setelan",
+                            tint = PxColors.TextSecondary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Setelan",
-                            fontSize = 12.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PxColors.TextSecondary
                         )
