@@ -17,6 +17,8 @@ object PxColors {
     val Primary = Color(0xFFFFFFFF)
     val OnPrimary = Color(0xFF000000)
     val Accent = Color(0xFFFF4D00)
+    val RunningGreen = Color(0xFF22C55E)
+    val RunningBorder = Color(0xFF1F3D2B)
     val Destructive = Color(0xFFEF4444)
     val TextPrimary = Color(0xFFFFFFFF)
     val TextSecondary = Color(0xFFA3A3A3)

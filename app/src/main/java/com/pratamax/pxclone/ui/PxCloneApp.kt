@@ -67,6 +67,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -430,6 +431,8 @@ private fun DashboardScreen(
     onSettingsClick: () -> Unit,
     onTileClick: (InstalledAppItem) -> Unit
 ) {
+    val runningCount = remember(clones) { clones.count { it.isRunning } }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -447,15 +450,27 @@ private fun DashboardScreen(
                 Column {
                     Text(
                         text = "PX-CLONE",
-                        fontSize = 24.sp,
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         color = PxColors.TextPrimary
                     )
-                    Text(
-                        text = "${clones.size} klon" + if (folderCount > 0) " • $folderCount folder" else "",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PxColors.TextMuted
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
+                        )
+                        Text(
+                            text = "${clones.size} klon • $runningCount berjalan" +
+                                if (folderCount > 0) " • $folderCount folder" else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PxColors.TextSecondary
+                        )
+                    }
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -574,9 +589,10 @@ private fun DashboardScreen(
                     itemsIndexed(
                         items = clones,
                         key = { _, item -> item.packageName }
-                    ) { index, app ->
+                    ) { _, app ->
                         CloneGridTile(
-                            index = index + 1,
+                            cloneNumber = app.cloneNumber,
+                            isRunning = app.isRunning,
                             app = app,
                             repository = repository,
                             onClick = { onTileClick(app) }
@@ -586,56 +602,90 @@ private fun DashboardScreen(
             }
         }
 
-        // Floating Pill Dock
+        // Floating Segmented Dock
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 18.dp),
             color = PxColors.Surface,
-            shape = RoundedCornerShape(32.dp),
-            border = BorderStroke(1.dp, PxColors.Border),
-            shadowElevation = 10.dp
+            shape = RoundedCornerShape(31.dp),
+            border = BorderStroke(1.dp, Color(0xFF2A2A2A)),
+            shadowElevation = 12.dp
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(22.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                IconButton(onClick = onBoostClick) {
-                    Icon(
-                        imageVector = Icons.Rounded.Bolt,
-                        contentDescription = "Boost",
-                        tint = PxColors.Accent,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
                 Surface(
                     modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .clickable(onClick = onAddCloneClick),
-                    color = PxColors.Primary,
-                    shape = CircleShape
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(onClick = onBoostClick),
+                    color = PxColors.SurfaceElevated,
+                    shape = RoundedCornerShape(22.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Add,
-                            contentDescription = "Tambah Klon",
-                            tint = PxColors.OnPrimary,
-                            modifier = Modifier.size(26.dp)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
+                        )
+                        Text(
+                            text = "Aktif ($runningCount)",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextPrimary
                         )
                     }
                 }
 
-                IconButton(onClick = onSettingsClick) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = "Pengaturan",
-                        tint = PxColors.TextSecondary,
-                        modifier = Modifier.size(22.dp)
-                    )
+                Surface(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(onClick = onAddCloneClick),
+                    color = PxColors.Primary,
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "+ Klon",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PxColors.OnPrimary
+                        )
+                    }
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .clickable(onClick = onSettingsClick),
+                    color = PxColors.SurfaceElevated,
+                    shape = RoundedCornerShape(22.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Setelan",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextSecondary
+                        )
+                    }
                 }
             }
         }
@@ -644,7 +694,8 @@ private fun DashboardScreen(
 
 @Composable
 private fun CloneGridTile(
-    index: Int,
+    cloneNumber: Int,
+    isRunning: Boolean,
     app: InstalledAppItem,
     repository: AppRepository,
     onClick: () -> Unit
@@ -672,25 +723,25 @@ private fun CloneGridTile(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick),
         color = PxColors.Surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, PxColors.Border)
+        shape = RoundedCornerShape(14.dp),
+        border = if (isRunning) BorderStroke(1.dp, PxColors.RunningBorder) else null
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(6.dp)) {
             Box(
                 modifier = Modifier
                     .size(18.dp)
                     .align(Alignment.TopStart)
-                    .clip(RoundedCornerShape(5.dp))
-                    .background(PxColors.SurfaceElevated),
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (isRunning) PxColors.RunningGreen else PxColors.SurfaceElevated),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = index.toString(),
-                    color = PxColors.TextPrimary,
-                    fontSize = 10.sp,
+                    text = cloneNumber.toString(),
+                    color = if (isRunning) Color.Black else PxColors.TextPrimary,
+                    fontSize = 9.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -834,28 +885,85 @@ private fun AddCloneScreen(
             )
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AddFilterChip("Aplikasi Utama ($userCount)", filter == AddAppFilter.USER) { onFilterChange(AddAppFilter.USER) }
-            AddFilterChip("Sistem ($systemCount)", filter == AddAppFilter.SYSTEM) { onFilterChange(AddAppFilter.SYSTEM) }
-            AddFilterChip("Semua ($allCount)", filter == AddAppFilter.ALL) { onFilterChange(AddAppFilter.ALL) }
+        // Segmented Filter Bar
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SegmentedTabItem("Utama ($userCount)", filter == AddAppFilter.USER, Modifier.weight(1f)) {
+                    onFilterChange(AddAppFilter.USER)
+                }
+                SegmentedTabItem("Sistem ($systemCount)", filter == AddAppFilter.SYSTEM, Modifier.weight(1f)) {
+                    onFilterChange(AddAppFilter.SYSTEM)
+                }
+                SegmentedTabItem("Semua ($allCount)", filter == AddAppFilter.ALL, Modifier.weight(1f)) {
+                    onFilterChange(AddAppFilter.ALL)
+                }
+            }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        SectionLabel("APLIKASI TERINSTALL")
 
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 28.dp),
-            modifier = Modifier.weight(1f)
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth()
         ) {
-            items(apps, key = { it.packageName }) { app ->
-                InstallableAppRow(
-                    app = app,
-                    repository = repository,
-                    onCloneClick = { onCloneClick(app) }
-                )
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = 24.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(apps.size, key = { idx -> apps[idx].packageName }) { idx ->
+                    val app = apps[idx]
+                    InstallableAppRow(
+                        app = app,
+                        repository = repository,
+                        onCloneClick = { onCloneClick(app) }
+                    )
+                    if (idx < apps.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            thickness = 1.dp,
+                            color = Color(0xFF222222)
+                        )
+                    }
+                }
             }
+        }
+        Spacer(modifier = Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun SegmentedTabItem(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(32.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick),
+        color = if (selected) PxColors.Primary else Color.Transparent,
+        shape = RoundedCornerShape(9.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (selected) PxColors.OnPrimary else PxColors.TextSecondary,
+                maxLines = 1
+            )
         }
     }
 }
@@ -870,16 +978,12 @@ private fun InstallableAppRow(
         value = repository.loadAppIcon(app.packageName)
     }
 
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PxColors.Surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, PxColors.Border)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             if (iconBitmap != null) {
                 Image(
                     bitmap = iconBitmap!!,
@@ -924,7 +1028,7 @@ private fun InstallableAppRow(
             Button(
                 onClick = onCloneClick,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PxColors.Primary,
                     contentColor = PxColors.OnPrimary
@@ -933,7 +1037,6 @@ private fun InstallableAppRow(
                 Text("+ Klon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-    }
 }
 
 @Composable

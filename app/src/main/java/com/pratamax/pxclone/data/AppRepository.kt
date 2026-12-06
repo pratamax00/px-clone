@@ -24,7 +24,9 @@ data class InstalledAppItem(
     val apkSizeMb: Float,
     val isSystemApp: Boolean,
     val hasSplitApks: Boolean,
-    val isPxClone: Boolean
+    val isPxClone: Boolean,
+    val cloneNumber: Int = 1,
+    val isRunning: Boolean = false
 )
 
 class AppRepository(private val context: Context) {
@@ -44,6 +46,12 @@ class AppRepository(private val context: Context) {
             val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
             val hasSplits = !appInfo.splitSourceDirs.isNullOrEmpty()
             val isPxClone = pkgInfo.packageName.contains(".pxclone")
+            val cloneNum = Regex("\\.pxclone(\\d+)$")
+                .find(pkgInfo.packageName)
+                ?.groupValues
+                ?.getOrNull(1)
+                ?.toIntOrNull()
+                ?: 1
 
             InstalledAppItem(
                 packageName = pkgInfo.packageName,
@@ -53,7 +61,9 @@ class AppRepository(private val context: Context) {
                 apkSizeMb = apkSizeMb,
                 isSystemApp = isSystem,
                 hasSplitApks = hasSplits,
-                isPxClone = isPxClone
+                isPxClone = isPxClone,
+                cloneNumber = cloneNum,
+                isRunning = false
             )
         }.sortedWith(compareBy<InstalledAppItem> { it.isSystemApp }.thenBy { it.label.lowercase() })
     }
