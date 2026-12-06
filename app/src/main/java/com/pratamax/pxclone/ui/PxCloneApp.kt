@@ -350,21 +350,21 @@ private fun PxSplashScreen() {
                             .size(38.dp)
                             .align(Alignment.TopStart)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(PxColors.Primary)
+                            .background(Color(0xFF262626))
                     )
                     Box(
                         modifier = Modifier
                             .size(38.dp)
                             .align(Alignment.BottomEnd)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(PxColors.TextPrimary),
+                            .background(PxColors.Primary),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(14.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(PxColors.Background)
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(PxColors.Accent)
                         )
                     }
                 }
@@ -460,8 +460,8 @@ private fun DashboardScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircleIconAction(Icons.Rounded.EditNote, PxColors.TextSecondary, onAddCloneClick)
-                    CircleIconAction(Icons.Rounded.CleaningServices, PxColors.Emerald, onBoostClick)
-                    CircleIconAction(Icons.Rounded.CloudUpload, PxColors.PrimaryText, onSettingsClick)
+                    CircleIconAction(Icons.Rounded.CleaningServices, PxColors.TextSecondary, onBoostClick)
+                    CircleIconAction(Icons.Rounded.CloudUpload, PxColors.TextSecondary, onSettingsClick)
                 }
             }
 
@@ -512,7 +512,7 @@ private fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Rounded.CreateNewFolder,
                             contentDescription = "Buat Folder",
-                            tint = PxColors.PrimaryText,
+                            tint = PxColors.TextPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -606,7 +606,7 @@ private fun DashboardScreen(
                     Icon(
                         imageVector = Icons.Rounded.Bolt,
                         contentDescription = "Boost",
-                        tint = PxColors.Emerald,
+                        tint = PxColors.Accent,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -623,7 +623,7 @@ private fun DashboardScreen(
                         Icon(
                             imageVector = Icons.Rounded.Add,
                             contentDescription = "Tambah Klon",
-                            tint = Color.White,
+                            tint = PxColors.OnPrimary,
                             modifier = Modifier.size(26.dp)
                         )
                     }
@@ -683,13 +683,13 @@ private fun CloneGridTile(
                 modifier = Modifier
                     .size(18.dp)
                     .align(Alignment.TopStart)
-                    .clip(CircleShape)
-                    .background(PxColors.Primary),
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(PxColors.SurfaceElevated),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = index.toString(),
-                    color = Color.White,
+                    color = PxColors.TextPrimary,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -795,11 +795,11 @@ private fun AddCloneScreen(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(PxColors.PrimarySoft),
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(PxColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = PxColors.PrimaryText)
+                    Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = PxColors.TextPrimary)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -924,10 +924,13 @@ private fun InstallableAppRow(
             Button(
                 onClick = onCloneClick,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PxColors.Primary)
+                shape = RoundedCornerShape(10.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Primary,
+                    contentColor = PxColors.OnPrimary
+                )
             ) {
-                Text("+ Klon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                Text("+ Klon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -954,14 +957,13 @@ private fun BatchCloneDialog(
             Column(modifier = Modifier.padding(20.dp)) {
                 Text("Duplikasi Aplikasi", style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("Pilih jumlah salinan yang ingin dibuat", style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
+                Text("Masukkan jumlah salinan (tanpa batas)", style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
 
                 Spacer(modifier = Modifier.height(14.dp))
 
                 Surface(
                     color = PxColors.Background,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, PxColors.Border),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -985,7 +987,7 @@ private fun BatchCloneDialog(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(1, 3, 5, 10).forEach { preset ->
+                    listOf(1, 5, 10, 25).forEach { preset ->
                         AddFilterChip("$preset klon", count == preset) { count = preset }
                     }
                 }
@@ -994,8 +996,7 @@ private fun BatchCloneDialog(
 
                 Surface(
                     color = PxColors.SurfaceElevated,
-                    shape = RoundedCornerShape(24.dp),
-                    border = BorderStroke(1.dp, PxColors.Border),
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
@@ -1004,11 +1005,11 @@ private fun BatchCloneDialog(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         IconButton(onClick = { if (count > 1) count-- }) {
-                            Icon(Icons.Rounded.Remove, contentDescription = "Kurangi", tint = PxColors.PrimaryText)
+                            Icon(Icons.Rounded.Remove, contentDescription = "Kurangi", tint = PxColors.TextPrimary)
                         }
                         Text("$count", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = PxColors.TextPrimary)
-                        IconButton(onClick = { if (count < 50) count++ }) {
-                            Icon(Icons.Rounded.Add, contentDescription = "Tambah", tint = PxColors.PrimaryText)
+                        IconButton(onClick = { count++ }) {
+                            Icon(Icons.Rounded.Add, contentDescription = "Tambah", tint = PxColors.TextPrimary)
                         }
                     }
                 }
@@ -1026,8 +1027,11 @@ private fun BatchCloneDialog(
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = { onConfirm(count) },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PxColors.Primary)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
                     ) {
                         Text("Gandakan ($count Klon)", fontWeight = FontWeight.SemiBold)
                     }
@@ -1094,10 +1098,13 @@ private fun CreateFolderDialog(
                     Button(
                         onClick = { if (folderName.isNotBlank()) onSave(folderName.trim()) },
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = PxColors.Primary)
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
                     ) {
-                        Text("Simpan", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text("Simpan", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1132,8 +1139,8 @@ private fun SettingsScreen(
         }
 
         SectionLabel("TAMPILAN & BAHASA")
-        SettingRowCard("Tema Tampilan", "Graphite Dark (anti-silau)", "Gelap", PxColors.PrimarySoft, PxColors.PrimaryText) {
-            onAction("Tema Graphite Dark aktif")
+        SettingRowCard("Tema Tampilan", "OLED Hitam Pekat", "Gelap", PxColors.Primary, PxColors.OnPrimary) {
+            onAction("Tema OLED Hitam Pekat aktif")
         }
         Spacer(modifier = Modifier.height(8.dp))
         SettingRowCard("Bahasa Aplikasi", "Indonesia atau English", "Indonesia", PxColors.SurfaceElevated, PxColors.TextPrimary) {
@@ -1141,20 +1148,20 @@ private fun SettingsScreen(
         }
 
         SectionLabel("CADANGAN & PEMULIHAN DATA")
-        SettingRowCard("Cadangkan Semua Klon", "Ekspor konfigurasi & folder ke .pxclone", "Cadangkan", PxColors.PrimarySoft, PxColors.PrimaryText) {
+        SettingRowCard("Cadangkan Semua Klon", "Ekspor susunan, folder & memo ke .pxclone", "Cadangkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
             onAction("Fitur ekspor .pxclone tersedia di Fase 4")
         }
         Spacer(modifier = Modifier.height(8.dp))
-        SettingRowCard("Pulihkan dari Cadangan", "Muat ulang susunan klon & folder", "Pulihkan", PxColors.EmeraldSoft, PxColors.Emerald) {
+        SettingRowCard("Pulihkan dari Cadangan", "Muat ulang data dari berkas .pxclone", "Pulihkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
             onAction("Fitur impor .pxclone tersedia di Fase 4")
         }
 
         SectionLabel("KEAMANAN, KINERJA & SISTEM")
-        SettingRowCard("Periksa Pembaruan (GitHub)", "Versi saat ini: v${BuildConfig.VERSION_NAME}", "Periksa", PxColors.PrimarySoft, PxColors.PrimaryText) {
+        SettingRowCard("Periksa Pembaruan (GitHub)", "Versi saat ini: v${BuildConfig.VERSION_NAME}", "Periksa", PxColors.SurfaceElevated, PxColors.TextPrimary) {
             onAction("Memeriksa rilis terbaru di github.com/pratamax00/px-clone")
         }
         Spacer(modifier = Modifier.height(8.dp))
-        SettingRowCard("Kembalikan ke Default", "Reset tema & preferensi. Data klon aman.", "Reset", PxColors.AmberSoft, PxColors.Amber) {
+        SettingRowCard("Kembalikan ke Default", "Reset preferensi. Data klon tetap aman.", "Reset", PxColors.SurfaceElevated, PxColors.Accent) {
             onAction("Pengaturan dikembalikan ke bawaan")
         }
         Spacer(modifier = Modifier.height(10.dp))
@@ -1270,8 +1277,8 @@ private fun AddFilterChip(
         onClick = onClick,
         label = { Text(label, fontSize = 11.sp) },
         colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = PxColors.PrimarySoft,
-            selectedLabelColor = PxColors.PrimaryText,
+            selectedContainerColor = PxColors.Primary,
+            selectedLabelColor = PxColors.OnPrimary,
             containerColor = PxColors.SurfaceElevated,
             labelColor = PxColors.TextSecondary
         ),
@@ -1279,7 +1286,7 @@ private fun AddFilterChip(
             enabled = true,
             selected = selected,
             borderColor = Color.Transparent,
-            selectedBorderColor = PxColors.Primary
+            selectedBorderColor = Color.Transparent
         )
     )
 }

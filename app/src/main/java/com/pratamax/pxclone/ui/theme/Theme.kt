@@ -10,27 +10,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 object PxColors {
-    val Background = Color(0xFF0D0F12)
-    val Surface = Color(0xFF15181E)
-    val SurfaceElevated = Color(0xFF1C2028)
-    val Border = Color(0xFF262B35)
-    val Primary = Color(0xFF2563EB)
-    val PrimarySoft = Color(0xFF172554)
-    val PrimaryText = Color(0xFF60A5FA)
-    val Emerald = Color(0xFF10B981)
-    val EmeraldSoft = Color(0xFF064E3B)
-    val Amber = Color(0xFFF59E0B)
-    val AmberSoft = Color(0xFF451A03)
-    val TextPrimary = Color(0xFFF4F4F5)
-    val TextSecondary = Color(0xFFA1A1AA)
-    val TextMuted = Color(0xFF71717A)
+    val Background = Color(0xFF000000)
+    val Surface = Color(0xFF141414)
+    val SurfaceElevated = Color(0xFF1F1F1F)
+    val Border = Color(0xFF262626)
+    val Primary = Color(0xFFFFFFFF)
+    val OnPrimary = Color(0xFF000000)
+    val Accent = Color(0xFFFF4D00)
+    val Destructive = Color(0xFFEF4444)
+    val TextPrimary = Color(0xFFFFFFFF)
+    val TextSecondary = Color(0xFFA3A3A3)
+    val TextMuted = Color(0xFF737373)
 }
 
 private val PxDarkColorScheme = darkColorScheme(
     primary = PxColors.Primary,
-    onPrimary = Color.White,
-    secondary = PxColors.Emerald,
-    onSecondary = PxColors.Background,
+    onPrimary = PxColors.OnPrimary,
+    secondary = PxColors.Accent,
+    onSecondary = Color.White,
     background = PxColors.Background,
     onBackground = PxColors.TextPrimary,
     surface = PxColors.Surface,
@@ -43,8 +40,8 @@ private val PxDarkColorScheme = darkColorScheme(
 private val PxTypography = Typography(
     headlineSmall = TextStyle(
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
+        fontSize = 21.sp,
+        lineHeight = 26.sp,
         letterSpacing = (-0.3).sp
     ),
     titleMedium = TextStyle(
