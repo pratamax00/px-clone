@@ -43,6 +43,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -82,37 +84,37 @@ fun PxSplashScreen() {
                         scaleY = pulseScale
                     }
                     .clip(RoundedCornerShape(22.dp))
-                    .background(PxColors.Surface)
-                    .border(1.dp, PxColors.Border, RoundedCornerShape(22.dp)),
+                    .background(Color.White),
                 contentAlignment = Alignment.Center
             ) {
                 Canvas(modifier = Modifier.size(56.dp)) {
                     val w = size.width
                     val h = size.height
-                    val backBlade = Path().apply {
-                        moveTo(w * 0.24f, h * 0.34f)
-                        lineTo(w * 0.72f, h * 0.34f)
-                        lineTo(w * 0.54f, h * 0.86f)
-                        lineTo(w * 0.06f, h * 0.86f)
-                        close()
+                    val strokeW = w * 0.135f
+                    val pPath = Path().apply {
+                        moveTo(w * 0.16f, h * 0.80f)
+                        lineTo(w * 0.16f, h * 0.20f)
+                        lineTo(w * 0.44f, h * 0.20f)
+                        cubicTo(w * 0.58f, h * 0.20f, w * 0.62f, h * 0.30f, w * 0.62f, h * 0.39f)
+                        cubicTo(w * 0.62f, h * 0.48f, w * 0.58f, h * 0.56f, w * 0.44f, h * 0.56f)
+                        lineTo(w * 0.18f, h * 0.56f)
                     }
-                    val frontBlade = Path().apply {
-                        moveTo(w * 0.44f, h * 0.14f)
-                        lineTo(w * 0.92f, h * 0.14f)
-                        lineTo(w * 0.74f, h * 0.66f)
-                        lineTo(w * 0.26f, h * 0.66f)
-                        close()
+                    val xPath = Path().apply {
+                        moveTo(w * 0.58f, h * 0.42f)
+                        lineTo(w * 0.88f, h * 0.80f)
+                        moveTo(w * 0.88f, h * 0.42f)
+                        lineTo(w * 0.58f, h * 0.80f)
                     }
-                    val accentSlash = Path().apply {
-                        moveTo(w * 0.68f, h * 0.52f)
-                        lineTo(w * 0.94f, h * 0.52f)
-                        lineTo(w * 0.88f, h * 0.68f)
-                        lineTo(w * 0.62f, h * 0.68f)
-                        close()
-                    }
-                    drawPath(backBlade, color = Color(0xFF3F3F46))
-                    drawPath(frontBlade, color = PxColors.Primary)
-                    drawPath(accentSlash, color = PxColors.Accent)
+                    drawPath(
+                        pPath,
+                        color = Color(0xFF0284C7),
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                    drawPath(
+                        xPath,
+                        color = Color(0xFF0EA5E9),
+                        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
                 }
             }
 

@@ -2,6 +2,16 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.3] — 2026-12-06
+- **ID Perangkat Virtual (Acak ID):** Tambah menu `ID Perangkat` di opsi klon (`⋮`) dengan modal *Identitas Perangkat Virtual* (Model HP, Brand, Android ID, IMEI, MAC Address, Build ID) + tombol `Acak ID Baru`.
+- **Notifikasi Update Floating In-App:** Banner pil melayang otomatis di bagian atas Dashboard saat versi baru tersedia di GitHub Releases (bukan notifikasi sistem Android), lengkap dengan progres unduhan & pasang langsung.
+- **Integrasi GMS (`GmsCore`):** Switch `Layanan Google Play (GMS)` di Setelan kini benar-benar memasang/menghapus GMS virtual via `GmsCore`.
+- **Logo Baru Se-Tema MuseBox:** Ikon & Splash screen diperbarui menjadi squircle putih bersih `#FFFFFF` dengan monogram `PX` biru laut `#0284C7`.
+- **Dashboard Mode List Lebih Rapi:** Tampilan List kini memakai kartu individual bergaya AMOLED dengan tombol `Buka` cepat, status real-time, dan menu `⋮` sejajar rapi.
+
+## [v0.2.2] — 2026-12-06
+- **Perbaikan Klon & Navigasi:** Optimasi kecepatan klon dengan timeout 15 detik, dukungan tombol kembali bawaan Android (`BackHandler`), keystore rilis permanen untuk update timpa langsung, opsi singkat tekan lama, dan tombol `⋮` yang lebih besar.
+
 ## [v0.2.0] — 2026-12-06
 ### Perubahan Besar — Migrasi ke Virtual Container Engine (`Bcore`)
 - **Jalan Langsung di Dalam PX-Clone (Tanpa Install APK Baru):** Mengganti Static APK Cloner dengan mesin virtual container `Bcore` (`BlackBoxCore`, mendukung Android 8–16). Tap `+ Klon` langsung menambahkan klon ke dashboard tanpa memicu installer Android.

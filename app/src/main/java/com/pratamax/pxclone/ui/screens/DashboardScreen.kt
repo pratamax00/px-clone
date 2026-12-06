@@ -1,8 +1,13 @@
 package com.pratamax.pxclone.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -44,9 +49,11 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -75,6 +82,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
+import com.pratamax.pxclone.core.updater.ReleaseInfo
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.ui.components.CircleIconAction
 import com.pratamax.pxclone.ui.components.SkeletonGridPlaceholder
@@ -100,7 +108,12 @@ fun DashboardScreen(
     onSettingsClick: () -> Unit,
     onTileClick: (VirtualCloneItem) -> Unit,
     onTileLongClick: (VirtualCloneItem) -> Unit,
-    onTileMenuClick: (VirtualCloneItem) -> Unit
+    onTileMenuClick: (VirtualCloneItem) -> Unit,
+    floatingUpdate: ReleaseInfo? = null,
+    isDownloadingUpdate: Boolean = false,
+    downloadProgress: Float = 0f,
+    onInstallFloatingUpdate: (ReleaseInfo) -> Unit = {},
+    onDismissFloatingUpdate: () -> Unit = {}
 ) {
     val runningCount = remember(clones) { clones.count { it.isRunning } }
     var isListView by remember { mutableStateOf(false) }
@@ -255,34 +268,32 @@ fun DashboardScreen(
                     }
                 }
             } else if (isListView) {
-                Surface(
-                    color = PxColors.Surface,
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0xFF222222)),
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(bottom = 86.dp)
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 100.dp)
                 ) {
-                    LazyColumn(contentPadding = PaddingValues(bottom = 16.dp)) {
-                        items(items = clones, key = { it.instanceKey }) { app ->
-                            val meta = cloneMetaMap[app.instanceKey]
-                            val name = meta?.customName?.ifBlank { app.label } ?: app.label
-                            val sub = when {
-                                app.isRunning -> "Berjalan"
-                                !meta?.folder.isNullOrBlank() -> meta!!.folder
-                                else -> "Siap"
-                            }
-                            CloneListRowItem(
-                                cloneNumber = app.cloneNumber,
-                                isRunning = app.isRunning,
-                                displayName = name,
-                                subLabel = sub,
-                                packageName = app.packageName,
-                                repository = repository,
-                                onClick = { onTileClick(app) },
-                                onLongClick = { onTileLongClick(app) },
-                                onMenuClick = { onTileMenuClick(app) }
-                            )
-                            HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF222222))
+                    items(items = clones, key = { it.instanceKey }) { app ->
+                        val meta = cloneMetaMap[app.instanceKey]
+                        val name = meta?.customName?.ifBlank { app.label } ?: app.label
+                        val sub = when {
+                            app.isRunning -> "Berjalan"
+                            !meta?.folder.isNullOrBlank() -> meta!!.folder
+                            else -> "Siap"
                         }
+                        CloneListRowItem(
+                            cloneNumber = app.cloneNumber,
+                            isRunning = app.isRunning,
+                            displayName = name,
+                            subLabel = sub,
+                            packageName = app.packageName,
+                            repository = repository,
+                            onClick = { onTileClick(app) },
+                            onLongClick = { onTileLongClick(app) },
+                            onMenuClick = { onTileMenuClick(app) }
+                        )
                     }
                 }
             } else {
@@ -313,6 +324,27 @@ fun DashboardScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // In-App Floating Update Notification Pill
+        AnimatedVisibility(
+            visible = floatingUpdate != null,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { -it }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it }),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+        ) {
+            floatingUpdate?.let { release ->
+                FloatingUpdateBanner(
+                    release = release,
+                    isDownloading = isDownloadingUpdate,
+                    progress = downloadProgress,
+                    onInstallClick = { onInstallFloatingUpdate(release) },
+                    onDismiss = onDismissFloatingUpdate
+                )
             }
         }
 
@@ -558,44 +590,264 @@ private fun CloneListRowItem(
         value = repository.loadAppIcon(packageName)
     }
 
-    Row(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(14.dp))
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        color = PxColors.Surface,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else Color(0xFF222222))
     ) {
-        if (iconBitmap != null) {
-            Image(
-                bitmap = iconBitmap!!,
-                contentDescription = displayName,
-                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
-            )
-        } else {
-            Box(
-                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(12.dp)).background(PxColors.SurfaceElevated),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
-            }
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(displayName, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (iconBitmap != null) {
+                Image(
+                    bitmap = iconBitmap!!,
+                    contentDescription = displayName,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                )
+            } else {
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(5.dp))
-                        .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
-                        .padding(horizontal = 5.dp, vertical = 1.dp)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(PxColors.SurfaceElevated),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("#$cloneNumber", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (isRunning) Color.Black else PxColors.TextSecondary)
+                    Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
                 }
             }
-            Text(subLabel, fontSize = 11.sp, color = if (isRunning) PxColors.RunningGreen else PxColors.TextMuted)
+
+            Spacer(modifier = Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = displayName,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PxColors.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = "#$cloneNumber",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isRunning) Color.Black else Color(0xFFD4D4D4)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(if (isRunning) PxColors.RunningGreen else PxColors.TextMuted)
+                    )
+                    Text(
+                        text = subLabel,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = if (isRunning) PxColors.RunningGreen else PxColors.TextSecondary,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = "• $packageName",
+                        fontSize = 10.sp,
+                        color = PxColors.TextMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Surface(
+                modifier = Modifier
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onClick),
+                color = if (isRunning) Color(0xFF242424) else PxColors.Primary,
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier.padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Buka",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isRunning) PxColors.TextPrimary else PxColors.OnPrimary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(4.dp))
+
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onMenuClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = "Menu",
+                    tint = PxColors.TextSecondary,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
         }
-        IconButton(onClick = onMenuClick) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = "Menu", tint = PxColors.TextSecondary)
+    }
+}
+
+@Composable
+private fun FloatingUpdateBanner(
+    release: ReleaseInfo,
+    isDownloading: Boolean,
+    progress: Float,
+    onInstallClick: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF161616),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, Color(0xFF2E2E2E)),
+        shadowElevation = 10.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFF242424)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (isDownloading) {
+                    CircularProgressIndicator(
+                        progress = { progress.coerceIn(0.05f, 1f) },
+                        modifier = Modifier.size(28.dp),
+                        color = PxColors.RunningGreen,
+                        trackColor = Color(0xFF333333),
+                        strokeWidth = 2.5.dp
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = PxColors.Primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = if (isDownloading) "Mengunduh ${release.tagName}..." else "Pembaruan ${release.tagName} Tersedia",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PxColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = if (isDownloading) {
+                        "Progres ${(progress * 100).toInt()}% • Siap pasang otomatis"
+                    } else {
+                        "Ketuk Perbarui untuk update langsung"
+                    },
+                    fontSize = 11.sp,
+                    color = PxColors.TextMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            if (!isDownloading) {
+                Surface(
+                    modifier = Modifier
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onInstallClick),
+                    color = PxColors.Primary,
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Perbarui",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PxColors.OnPrimary
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onDismiss),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Tutup",
+                        tint = PxColors.TextMuted,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            } else {
+                Surface(
+                    color = Color(0xFF242424),
+                    shape = RoundedCornerShape(999.dp)
+                ) {
+                    Text(
+                        text = "${(progress * 100).toInt()}%",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PxColors.RunningGreen,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
         }
     }
 }

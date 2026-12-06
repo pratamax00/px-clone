@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -56,6 +57,7 @@ import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.storage.PxSnapshot
 import com.pratamax.pxclone.core.storage.PxStore
 import com.pratamax.pxclone.core.updater.GitHubUpdater
+import com.pratamax.pxclone.core.updater.ReleaseInfo
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.PxSplashScreen
@@ -109,6 +111,14 @@ fun PxCloneApp(
     var selectedCloneForQuickMenu by remember { mutableStateOf<VirtualCloneItem?>(null) }
     var showCreateFolderDialog by remember { mutableStateOf(false) }
     var cloningBannerText by remember { mutableStateOf<String?>(null) }
+
+    var floatingUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
+    var isDownloadingFloatingUpdate by remember { mutableStateOf(false) }
+    var floatingDownloadProgress by remember { mutableFloatStateOf(0f) }
+
+    val gmsSupported = remember { virtualEngine.isGmsSupported() }
+    var gmsInstalled by remember { mutableStateOf(virtualEngine.isGmsInstalled()) }
+    var isGmsBusy by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -228,6 +238,15 @@ fun PxCloneApp(
         hostApps = hostDeferred.await()
         isLoadingApps = false
         DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual & ${hostApps.size} aplikasi HP.")
+
+        // Silent background update check for in-app floating banner
+        launch {
+            updater.checkLatestRelease().onSuccess { release ->
+                if (release.isNewerThanCurrent && release.apkDownloadUrl != null) {
+                    floatingUpdate = release
+                }
+            }
+        }
     }
 
     val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, isVaultMode, snapshot) {
@@ -351,7 +370,30 @@ fun PxCloneApp(
                                 }
                             },
                             onTileLongClick = { item -> selectedCloneForQuickMenu = item },
-                            onTileMenuClick = { item -> selectedCloneForMenu = item }
+                            onTileMenuClick = { item -> selectedCloneForMenu = item },
+                            floatingUpdate = floatingUpdate,
+                            isDownloadingUpdate = isDownloadingFloatingUpdate,
+                            downloadProgress = floatingDownloadProgress,
+                            onDismissFloatingUpdate = { floatingUpdate = null },
+                            onInstallFloatingUpdate = { release ->
+                                val url = release.apkDownloadUrl ?: return@DashboardScreen
+                                if (isDownloadingFloatingUpdate) return@DashboardScreen
+                                isDownloadingFloatingUpdate = true
+                                floatingDownloadProgress = 0f
+                                scope.launch {
+                                    val dl = updater.downloadApk(url) { p ->
+                                        floatingDownloadProgress = p
+                                    }
+                                    isDownloadingFloatingUpdate = false
+                                    dl.onSuccess { file ->
+                                        floatingUpdate = null
+                                        updater.launchApkInstaller(file)
+                                    }.onFailure { err ->
+                                        DiagnosticLogger.log("UPDATER", err.message ?: "Gagal unduh update")
+                                        showToast(err.message ?: "Gagal mengunduh pembaruan")
+                                    }
+                                }
+                            }
                         )
 
                         PxRoute.ADD_CLONE -> AddCloneScreen(
@@ -380,6 +422,26 @@ fun PxCloneApp(
                         PxRoute.SETTINGS -> SettingsScreen(
                             settings = snapshot.settings,
                             updater = updater,
+                            gmsSupported = gmsSupported,
+                            gmsInstalled = gmsInstalled,
+                            isGmsBusy = isGmsBusy,
+                            onToggleGms = { enable ->
+                                isGmsBusy = true
+                                scope.launch {
+                                    val res = virtualEngine.toggleGms(enable)
+                                    isGmsBusy = false
+                                    res.onSuccess { active ->
+                                        gmsInstalled = active
+                                        showToast(
+                                            if (active) "Layanan Google Play (GMS) berhasil dipasang"
+                                            else "Layanan Google Play (GMS) dihapus dari ruang virtual"
+                                        )
+                                    }.onFailure { err ->
+                                        DiagnosticLogger.log("GMS", err.message ?: "Gagal konfigurasi GMS")
+                                        showToast(err.message ?: "Gagal mengatur GMS")
+                                    }
+                                }
+                            },
                             onUpdateSettings = { newSettings ->
                                 persistSnapshot(snapshot.copy(settings = newSettings))
                             },

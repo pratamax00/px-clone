@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,12 +40,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
+import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.theme.PxColors
 
@@ -66,6 +70,7 @@ fun CloneMenuSheet(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMemoDialog by remember { mutableStateOf(false) }
     var showFolderPicker by remember { mutableStateOf(false) }
+    var showDeviceIdDialog by remember { mutableStateOf(false) }
 
     val displayName = meta.customName.ifBlank { app.label }
 
@@ -176,6 +181,16 @@ fun CloneMenuSheet(
             SectionLabel("KINERJA & RESET")
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
+                    SheetOptionRow(
+                        title = "ID Perangkat",
+                        trailing = meta.deviceIdentity?.model?.substringBefore(" (") ?: "Acak / Default"
+                    ) {
+                        if (meta.deviceIdentity == null) {
+                            onUpdateMeta(meta.copy(deviceIdentity = VirtualDeviceIdentity.random()))
+                        }
+                        showDeviceIdDialog = true
+                    }
+                    SheetDivider()
                     SheetOptionRow("Hentikan Paksa Klon Ini", if (app.isRunning) "Berjalan" else "") {
                         onDismiss()
                         onStopClone()
@@ -243,6 +258,140 @@ fun CloneMenuSheet(
                 }
             }
         }
+    }
+
+    if (showDeviceIdDialog) {
+        val currentIdentity = meta.deviceIdentity ?: VirtualDeviceIdentity.random()
+        VirtualDeviceIdentityDialog(
+            appName = displayName,
+            cloneNumber = app.cloneNumber,
+            identity = currentIdentity,
+            onDismiss = { showDeviceIdDialog = false },
+            onRandomize = {
+                val nextId = VirtualDeviceIdentity.random()
+                onUpdateMeta(meta.copy(deviceIdentity = nextId))
+                onMessage("ID perangkat virtual diacak (${nextId.model.substringBefore(" (")})")
+            }
+        )
+    }
+}
+
+@Composable
+private fun VirtualDeviceIdentityDialog(
+    appName: String,
+    cloneNumber: Int,
+    identity: VirtualDeviceIdentity,
+    onDismiss: () -> Unit,
+    onRandomize: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, PxColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Text(
+                    text = "Identitas Perangkat Virtual",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = PxColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "$appName (#$cloneNumber)",
+                    fontSize = 12.sp,
+                    color = PxColors.TextMuted
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    color = PxColors.SurfaceElevated,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color(0xFF262626)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                        DeviceIdRow("Model HP", identity.model, mono = false)
+                        HorizontalDivider(color = Color(0xFF262626))
+                        DeviceIdRow("Brand", identity.brand, mono = false)
+                        HorizontalDivider(color = Color(0xFF262626))
+                        DeviceIdRow("Android ID", identity.androidId, mono = true)
+                        HorizontalDivider(color = Color(0xFF262626))
+                        DeviceIdRow("IMEI", identity.imei, mono = true)
+                        HorizontalDivider(color = Color(0xFF262626))
+                        DeviceIdRow("MAC Address", identity.macAddress, mono = true)
+                        HorizontalDivider(color = Color(0xFF262626))
+                        DeviceIdRow("Build ID", identity.buildId, mono = true)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Button(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(0.9f).height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF242424))
+                    ) {
+                        Text("Tutup", color = PxColors.TextPrimary, fontWeight = FontWeight.Medium)
+                    }
+                    Button(
+                        onClick = onRandomize,
+                        modifier = Modifier.weight(1.3f).height(44.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Acak ID Baru", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceIdRow(
+    label: String,
+    value: String,
+    mono: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = PxColors.TextMuted
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = value,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = if (mono) FontFamily.Monospace else FontFamily.Default,
+            color = PxColors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.core.GmsCore
 import java.io.File
 
 @Immutable
@@ -230,6 +231,28 @@ class VirtualContainerEngine(private val context: Context) {
             BlackBoxCore.get().stopPackage(packageName, userId)
             BlackBoxCore.get().uninstallPackageAsUser(packageName, userId)
             DiagnosticLogger.log("REMOVE", "Menghapus klon $packageName (slot #$userId)")
+        }
+    }
+
+    fun isGmsSupported(): Boolean = runCatching { GmsCore.isSupportGms() }.getOrDefault(false)
+
+    fun isGmsInstalled(userId: Int = 0): Boolean =
+        runCatching { GmsCore.isInstalledGoogleService(userId) }.getOrDefault(false)
+
+    suspend fun toggleGms(enable: Boolean, userId: Int = 0): Result<Boolean> = withContext(Dispatchers.IO) {
+        runCatching {
+            if (enable) {
+                val res = GmsCore.installGApps(userId)
+                if (!res.success) {
+                    throw IllegalStateException(res.msg ?: "Gagal memasang GMS di ruang virtual.")
+                }
+                DiagnosticLogger.log("GMS", "Google Play Services dipasang untuk slot #$userId")
+                true
+            } else {
+                GmsCore.uninstallGApps(userId)
+                DiagnosticLogger.log("GMS", "Google Play Services dihapus dari slot #$userId")
+                false
+            }
         }
     }
 }

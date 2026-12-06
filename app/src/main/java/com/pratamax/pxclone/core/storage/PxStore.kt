@@ -5,6 +5,44 @@ import androidx.compose.runtime.Immutable
 import org.json.JSONArray
 import org.json.JSONObject
 
+import kotlin.random.Random
+
+@Immutable
+data class VirtualDeviceIdentity(
+    val model: String = "OnePlus 11 (CPH2449)",
+    val brand: String = "ONEPLUS (OnePlus)",
+    val androidId: String = "fd9b87ca6e1dcf72",
+    val imei: String = "865163489701136",
+    val macAddress: String = "8a:42:88:a5:48:84",
+    val buildId: String = "TP1A.220905.001.8483"
+) {
+    companion object {
+        private val presets = listOf(
+            "OnePlus 11 (CPH2449)" to "ONEPLUS (OnePlus)",
+            "Galaxy S24 Ultra (SM-S928B)" to "SAMSUNG (Samsung)",
+            "Xiaomi 14 Pro (23116PN5BC)" to "XIAOMI (Xiaomi)",
+            "Pixel 9 Pro (GEC77)" to "GOOGLE (Google)",
+            "Nothing Phone (2) (A065)" to "NOTHING (Nothing)",
+            "POCO F6 Pro (23113RKC6G)" to "POCO (Xiaomi)",
+            "ROG Phone 8 (AI2401)" to "ASUS (Asus)"
+        )
+
+        fun random(): VirtualDeviceIdentity {
+            val (model, brand) = presets.random()
+            val hexChars = "0123456789abcdef"
+            val androidId = (1..16).map { hexChars[Random.nextInt(hexChars.length)] }.joinToString("")
+            val imei = "86" + (1..13).map { Random.nextInt(10) }.joinToString("")
+            val macBytes = IntArray(6) { Random.nextInt(256) }.also {
+                it[0] = (it[0] and 0xFE) or 0x02
+            }
+            val mac = macBytes.joinToString(":") { "%02x".format(it) }
+            val buildNum = Random.nextInt(1000, 9999)
+            val buildId = "TP1A.220905.001.$buildNum"
+            return VirtualDeviceIdentity(model, brand, androidId, imei, mac, buildId)
+        }
+    }
+}
+
 @Immutable
 data class CloneMeta(
     val packageName: String,
@@ -13,7 +51,8 @@ data class CloneMeta(
     val colorTagHex: String = "",
     val memo: String = "",
     val isHiddenInVault: Boolean = false,
-    val isLocked: Boolean = false
+    val isLocked: Boolean = false,
+    val deviceIdentity: VirtualDeviceIdentity? = null
 )
 
 @Immutable
@@ -76,6 +115,19 @@ class PxStore(context: Context) {
                 put("memo", meta.memo)
                 put("isHiddenInVault", meta.isHiddenInVault)
                 put("isLocked", meta.isLocked)
+                meta.deviceIdentity?.let { d ->
+                    put(
+                        "deviceIdentity",
+                        JSONObject().apply {
+                            put("model", d.model)
+                            put("brand", d.brand)
+                            put("androidId", d.androidId)
+                            put("imei", d.imei)
+                            put("macAddress", d.macAddress)
+                            put("buildId", d.buildId)
+                        }
+                    )
+                }
             }
             metaObj.put(pkg, m)
         }
@@ -123,7 +175,17 @@ class PxStore(context: Context) {
                         colorTagHex = m.optString("colorTagHex", ""),
                         memo = m.optString("memo", ""),
                         isHiddenInVault = m.optBoolean("isHiddenInVault", false),
-                        isLocked = m.optBoolean("isLocked", false)
+                        isLocked = m.optBoolean("isLocked", false),
+                        deviceIdentity = m.optJSONObject("deviceIdentity")?.let { d ->
+                            VirtualDeviceIdentity(
+                                model = d.optString("model", "OnePlus 11 (CPH2449)"),
+                                brand = d.optString("brand", "ONEPLUS (OnePlus)"),
+                                androidId = d.optString("androidId", "fd9b87ca6e1dcf72"),
+                                imei = d.optString("imei", "865163489701136"),
+                                macAddress = d.optString("macAddress", "8a:42:88:a5:48:84"),
+                                buildId = d.optString("buildId", "TP1A.220905.001.8483")
+                            )
+                        }
                     )
                 )
             }

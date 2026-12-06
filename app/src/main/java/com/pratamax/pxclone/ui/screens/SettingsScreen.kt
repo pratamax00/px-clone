@@ -64,6 +64,10 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     settings: PxSettings,
     updater: GitHubUpdater,
+    gmsSupported: Boolean,
+    gmsInstalled: Boolean,
+    isGmsBusy: Boolean,
+    onToggleGms: (Boolean) -> Unit,
     onUpdateSettings: (PxSettings) -> Unit,
     onResetSettings: () -> Unit,
     onExportBackup: () -> Unit,
@@ -153,14 +157,26 @@ fun SettingsScreen(
 
         SectionLabel("LAYANAN AKUN & GAME")
         Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-            SettingNavRowItem(
+            SettingToggleRowItem(
                 title = "Layanan Google Play (GMS)",
-                subtitle = "Untuk game & aplikasi butuh Login Google",
+                subtitle = when {
+                    !gmsSupported -> "GMS tidak tersedia di perangkat ini"
+                    isGmsBusy -> "Memproses layanan Google Play..."
+                    gmsInstalled -> "Terpasang — Login Google & Play Games aktif"
+                    else -> "Belum dipasang — Aktifkan untuk Login Google"
+                },
+                checked = gmsInstalled,
+                onCheckedChange = { enable ->
+                    if (!gmsSupported) {
+                        onAction("Perangkat tidak memiliki paket GMS yang didukung")
+                    } else if (!isGmsBusy) {
+                        onToggleGms(enable)
+                    }
+                },
                 onInfoClick = {
                     infoDialogContent = "Layanan Google Play (GMS)" to
-                        "Diperlukan untuk aplikasi atau game yang memakai Login Google / Play Games."
-                },
-                onClick = { onAction("Konfigurasi GMS aktif bersama modul Core Engine") }
+                        "Memasang layanan Google Play Services ke dalam ruang virtual PX-Clone agar aplikasi dan game yang memakai Login Google / Play Games dapat berjalan lancar."
+                }
             )
         }
 
