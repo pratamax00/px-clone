@@ -638,7 +638,7 @@ private fun DashboardScreen(
                                 .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
                         )
                         Text(
-                            text = "Aktif ($runningCount)",
+                            text = "Bersih ($runningCount)",
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PxColors.TextPrimary
@@ -1242,45 +1242,52 @@ private fun SettingsScreen(
         }
 
         SectionLabel("TAMPILAN & BAHASA")
-        SettingRowCard("Tema Tampilan", "OLED Hitam Pekat", "Gelap", PxColors.Primary, PxColors.OnPrimary) {
-            onAction("Tema OLED Hitam Pekat aktif")
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        SettingRowCard("Bahasa Aplikasi", "Indonesia atau English", "Indonesia", PxColors.SurfaceElevated, PxColors.TextPrimary) {
-            onAction("Bahasa Indonesia aktif")
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                SettingRowItem("Tema Tampilan", "AMOLED Hitam Pekat (#000000)", "Gelap", PxColors.Primary, PxColors.OnPrimary) {
+                    onAction("Tema AMOLED Hitam Pekat aktif")
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingRowItem("Bahasa Aplikasi", "Indonesia atau English", "Indonesia", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                    onAction("Bahasa Indonesia aktif")
+                }
+            }
         }
 
         SectionLabel("CADANGAN & PEMULIHAN DATA")
-        SettingRowCard("Cadangkan Semua Klon", "Ekspor susunan, folder & memo ke .pxclone", "Cadangkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
-            onAction("Fitur ekspor .pxclone tersedia di Fase 4")
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        SettingRowCard("Pulihkan dari Cadangan", "Muat ulang data dari berkas .pxclone", "Pulihkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
-            onAction("Fitur impor .pxclone tersedia di Fase 4")
-        }
-
-        SectionLabel("KEAMANAN, KINERJA & SISTEM")
-        SettingRowCard("Periksa Pembaruan (GitHub)", "Versi saat ini: v${BuildConfig.VERSION_NAME}", "Periksa", PxColors.SurfaceElevated, PxColors.TextPrimary) {
-            onAction("Memeriksa rilis terbaru di github.com/pratamax00/px-clone")
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        SettingRowCard("Kembalikan ke Default", "Reset preferensi. Data klon tetap aman.", "Reset", PxColors.SurfaceElevated, PxColors.Accent) {
-            onAction("Pengaturan dikembalikan ke bawaan")
-        }
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            color = PxColors.Surface,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, PxColors.Border)
-        ) {
-            Column(modifier = Modifier.padding(14.dp)) {
-                Text("PX-Clone v${BuildConfig.VERSION_NAME} • Open Source (MIT)", style = MaterialTheme.typography.titleMedium, color = PxColors.TextSecondary)
-                Spacer(modifier = Modifier.height(2.dp))
-                Text("Static APK Engine • github.com/pratamax00/px-clone", fontSize = 11.sp, color = PxColors.TextMuted)
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                SettingRowItem("Cadangkan Semua Klon", "Ekspor folder & memo ke .pxclone", "Cadangkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                    onAction("Fitur ekspor .pxclone tersedia di Fase 4")
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingRowItem("Pulihkan dari Cadangan", "Muat ulang dari berkas .pxclone", "Pulihkan", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                    onAction("Fitur impor .pxclone tersedia di Fase 4")
+                }
             }
         }
+
+        SectionLabel("KEAMANAN & SISTEM")
+        Surface(color = PxColors.Surface, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Column {
+                SettingRowItem("Periksa Pembaruan", "Versi saat ini: v${BuildConfig.VERSION_NAME} (GitHub)", "Periksa", PxColors.SurfaceElevated, PxColors.TextPrimary) {
+                    onAction("Memeriksa rilis terbaru di github.com/pratamax00/px-clone")
+                }
+                HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF222222))
+                SettingRowItem("Kembalikan ke Default", "Reset preferensi. Data klon aman.", "Reset", PxColors.SurfaceElevated, PxColors.Accent) {
+                    onAction("Pengaturan dikembalikan ke bawaan")
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "PX-Clone v${BuildConfig.VERSION_NAME} • MIT Open Source • pratamax00/px-clone",
+            fontSize = 11.sp,
+            color = Color(0xFF525252),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
         Spacer(modifier = Modifier.height(32.dp))
     }
 }
@@ -1297,7 +1304,7 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
-private fun SettingRowCard(
+private fun SettingRowItem(
     title: String,
     subtitle: String,
     badge: String,
@@ -1305,33 +1312,40 @@ private fun SettingRowCard(
     badgeFg: Color,
     onClick: () -> Unit
 ) {
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        color = PxColors.Surface,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, PxColors.Border)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = PxColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                fontSize = 11.sp,
+                color = PxColors.TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Box(
+            modifier = Modifier
+                .width(88.dp)
+                .height(30.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(badgeBg),
+            contentAlignment = Alignment.Center
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(subtitle, fontSize = 12.sp, color = PxColors.TextMuted)
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(badgeBg)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Text(badge, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = badgeFg)
-            }
+            Text(badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = badgeFg)
         }
     }
 }
