@@ -74,5 +74,9 @@ dependencies {
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
+    // Static APK Signing (v1/v2/v3) & Local RSA-2048 Keystore Generation
+    implementation("com.android.tools.build:apksig:8.7.3")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.78.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
