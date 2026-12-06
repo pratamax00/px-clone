@@ -22,15 +22,12 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
         )
 
-        val activeRefreshRateHz = enableHighestRefreshRate()
+        enableHighestRefreshRate()
         val repository = AppRepository(applicationContext)
 
         setContent {
             PxCloneTheme {
-                PxCloneApp(
-                    repository = repository,
-                    refreshRateHz = activeRefreshRateHz
-                )
+                PxCloneApp(repository = repository)
             }
         }
     }

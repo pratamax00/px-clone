@@ -1,11 +1,19 @@
 package com.pratamax.pxclone.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
@@ -39,7 +47,6 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +55,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
@@ -73,10 +81,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -86,6 +96,8 @@ import com.pratamax.pxclone.BuildConfig
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.theme.PxColors
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -104,12 +116,11 @@ private enum class AppFilter(val label: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PxCloneApp(
-    repository: AppRepository,
-    refreshRateHz: Int
+    repository: AppRepository
 ) {
     var selectedTab by remember { mutableStateOf(PxTab.APPS) }
     var apps by remember { mutableStateOf<List<InstalledAppItem>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
+    var isSplashVisible by remember { mutableStateOf(true) }
     var searchQuery by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf(AppFilter.USER) }
     var selectedAppForClone by remember { mutableStateOf<InstalledAppItem?>(null) }
@@ -118,8 +129,10 @@ fun PxCloneApp(
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
-        apps = repository.loadInstalledApps()
-        isLoading = false
+        val loadedDeferred = async { repository.loadInstalledApps() }
+        delay(650L)
+        apps = loadedDeferred.await()
+        isSplashVisible = false
     }
 
     val filteredApps by remember(apps, searchQuery, filter) {
@@ -143,88 +156,112 @@ fun PxCloneApp(
         derivedStateOf { apps.filter { it.isPxClone } }
     }
 
-    Scaffold(
-        containerColor = PxColors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            PxTopHeader(
-                refreshRateHz = refreshRateHz,
-                appCount = filteredApps.size
-            )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = PxColors.Surface,
-                tonalElevation = 0.dp
-            ) {
-                PxTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { selectedTab = tab },
-                        icon = {
-                            Icon(
-                                imageVector = when (tab) {
-                                    PxTab.APPS -> Icons.Rounded.Apps
-                                    PxTab.CLONES -> Icons.Rounded.Layers
-                                    PxTab.SETTINGS -> Icons.Rounded.Settings
-                                },
-                                contentDescription = tab.label
-                            )
-                        },
-                        label = { Text(tab.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = PxColors.Secondary,
-                            selectedTextColor = PxColors.TextPrimary,
-                            indicatorColor = PxColors.Primary.copy(alpha = 0.2f),
-                            unselectedIconColor = PxColors.TextMuted,
-                            unselectedTextColor = PxColors.TextMuted
-                        )
-                    )
-                }
-            }
-        }
-    ) { innerPadding ->
-        AnimatedContent(
-            targetState = selectedTab,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-            transitionSpec = {
-                (fadeIn(
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                ) + slideInVertically(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PxColors.Background)
+    ) {
+        AnimatedVisibility(
+            visible = !isSplashVisible,
+            enter = fadeIn(animationSpec = spring(stiffness = Spring.StiffnessMediumLow)) +
+                scaleIn(
+                    initialScale = 0.98f,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessMediumLow
-                    ),
-                    initialOffsetY = { it / 24 }
-                )) togetherWith fadeOut(
-                    animationSpec = spring(stiffness = Spring.StiffnessMedium)
-                )
-            },
-            label = "px_tab_transition"
-        ) { tab ->
-            when (tab) {
-                PxTab.APPS -> InstalledAppsScreen(
-                    apps = filteredApps,
-                    isLoading = isLoading,
-                    searchQuery = searchQuery,
-                    onSearchChange = { searchQuery = it },
-                    filter = filter,
-                    onFilterChange = { filter = it },
-                    repository = repository,
-                    onAppClick = { selectedAppForClone = it }
-                )
+                    )
+                ),
+            exit = fadeOut()
+        ) {
+            Scaffold(
+                containerColor = PxColors.Background,
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                    PxTopHeader(appCount = filteredApps.size)
+                },
+                bottomBar = {
+                    NavigationBar(
+                        containerColor = PxColors.Surface,
+                        tonalElevation = 0.dp
+                    ) {
+                        PxTab.entries.forEach { tab ->
+                            val selected = tab == selectedTab
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = { selectedTab = tab },
+                                icon = {
+                                    Icon(
+                                        imageVector = when (tab) {
+                                            PxTab.APPS -> Icons.Rounded.Apps
+                                            PxTab.CLONES -> Icons.Rounded.Layers
+                                            PxTab.SETTINGS -> Icons.Rounded.Settings
+                                        },
+                                        contentDescription = tab.label
+                                    )
+                                },
+                                label = { Text(tab.label) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = PxColors.Secondary,
+                                    selectedTextColor = PxColors.TextPrimary,
+                                    indicatorColor = PxColors.Primary.copy(alpha = 0.2f),
+                                    unselectedIconColor = PxColors.TextMuted,
+                                    unselectedTextColor = PxColors.TextMuted
+                                )
+                            )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                AnimatedContent(
+                    targetState = selectedTab,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding),
+                    transitionSpec = {
+                        (fadeIn(
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                        ) + slideInVertically(
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            initialOffsetY = { it / 24 }
+                        )) togetherWith fadeOut(
+                            animationSpec = spring(stiffness = Spring.StiffnessMedium)
+                        )
+                    },
+                    label = "px_tab_transition"
+                ) { tab ->
+                    when (tab) {
+                        PxTab.APPS -> InstalledAppsScreen(
+                            apps = filteredApps,
+                            isLoading = false,
+                            searchQuery = searchQuery,
+                            onSearchChange = { searchQuery = it },
+                            filter = filter,
+                            onFilterChange = { filter = it },
+                            repository = repository,
+                            onAppClick = { selectedAppForClone = it }
+                        )
 
-                PxTab.CLONES -> ClonedAppsScreen(
-                    clones = clonedApps,
-                    repository = repository,
-                    onCloneClick = { selectedAppForClone = it }
-                )
+                        PxTab.CLONES -> ClonedAppsScreen(
+                            clones = clonedApps,
+                            repository = repository,
+                            onCloneClick = { selectedAppForClone = it }
+                        )
 
-                PxTab.SETTINGS -> SettingsScreen(refreshRateHz = refreshRateHz)
+                        PxTab.SETTINGS -> SettingsScreen()
+                    }
+                }
             }
+        }
+
+        AnimatedVisibility(
+            visible = isSplashVisible,
+            enter = fadeIn(),
+            exit = fadeOut(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing))
+        ) {
+            PxSplashScreen()
         }
     }
 
@@ -252,8 +289,117 @@ fun PxCloneApp(
 }
 
 @Composable
+private fun PxSplashScreen() {
+    val infiniteTransition = rememberInfiniteTransition(label = "splash_pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.04f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulse_scale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(PxColors.Background)
+            .padding(horizontal = 32.dp, vertical = 48.dp)
+    ) {
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(144.dp)
+                    .graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    }
+                    .clip(CircleShape)
+                    .background(Color(0xFF131A2E))
+                    .border(1.dp, PxColors.Border, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(106.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF182038))
+                        .border(1.dp, Color(0xFF313B66), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(modifier = Modifier.size(64.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .align(Alignment.TopStart)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(PxColors.Primary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .align(Alignment.BottomEnd)
+                                .alpha(0.92f)
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(PxColors.Secondary)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "PX-Clone",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold,
+                color = PxColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Lightweight Standalone App Cloner",
+                style = MaterialTheme.typography.bodyMedium,
+                color = PxColors.TextSecondary
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .width(210.dp)
+                    .height(5.dp)
+                    .clip(RoundedCornerShape(999.dp)),
+                color = PxColors.Secondary,
+                trackColor = PxColors.SurfaceElevated,
+                strokeCap = StrokeCap.Round
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "Scanning installed packages...",
+                style = MaterialTheme.typography.labelMedium,
+                color = PxColors.TextSecondary
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}  •  Open Source",
+                fontSize = 11.sp,
+                color = PxColors.TextMuted
+            )
+        }
+    }
+}
+
+@Composable
 private fun PxTopHeader(
-    refreshRateHz: Int,
     appCount: Int
 ) {
     Row(
@@ -275,31 +421,6 @@ private fun PxTopHeader(
                 style = MaterialTheme.typography.labelMedium,
                 color = PxColors.TextSecondary
             )
-        }
-
-        Surface(
-            color = PxColors.SurfaceElevated,
-            shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, PxColors.Border)
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Speed,
-                    contentDescription = null,
-                    tint = if (refreshRateHz >= 90) PxColors.Success else PxColors.Secondary,
-                    modifier = Modifier.size(14.dp)
-                )
-                Text(
-                    text = "${refreshRateHz}Hz",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PxColors.TextPrimary
-                )
-            }
         }
     }
 }
@@ -599,7 +720,7 @@ private fun ClonedAppsScreen(
 }
 
 @Composable
-private fun SettingsScreen(refreshRateHz: Int) {
+private fun SettingsScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -607,12 +728,12 @@ private fun SettingsScreen(refreshRateHz: Int) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         SettingCard(
-            title = "Display Refresh Rate",
-            subtitle = "Locked to highest supported mode: ${refreshRateHz}Hz"
-        )
-        SettingCard(
             title = "Cloning Engine",
             subtitle = "Static APK Repackager (Phase 3 — Manifest Patch + v2/v3 Signer)"
+        )
+        SettingCard(
+            title = "Local Signing Keystore",
+            subtitle = "RSA-2048 • APK Signature Scheme v2/v3"
         )
         SettingCard(
             title = "Build Version",
