@@ -1,0 +1,36 @@
+# Ignore all APK/AAB binaries (including third-party reference files)
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Built application files
+*.class
+*.jar
+*.war
+*.ear
+
+# Android / Gradle
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+local.properties
+*.iml
+.idea/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Signing & Secrets
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp

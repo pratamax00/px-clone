@@ -1,0 +1,80 @@
+package com.pratamax.pxclone.data
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+@Immutable
+data class InstalledAppItem(
+    val packageName: String,
+    val label: String,
+    val versionName: String,
+    val sourceApkPath: String,
+    val apkSizeMb: Float,
+    val isSystemApp: Boolean,
+    val hasSplitApks: Boolean,
+    val isPxClone: Boolean
+)
+
+class AppRepository(private val context: Context) {
+    private val pm: PackageManager = context.packageManager
+    private val iconCache = ConcurrentHashMap<String, ImageBitmap>()
+
+    suspend fun loadInstalledApps(): List<InstalledAppItem> = withContext(Dispatchers.IO) {
+        val packages = pm.getInstalledPackages(0)
+        packages.mapNotNull { pkgInfo ->
+            val appInfo = pkgInfo.applicationInfo ?: return@mapNotNull null
+            if (pkgInfo.packageName == context.packageName) return@mapNotNull null
+
+            val label = pm.getApplicationLabel(appInfo)?.toString()?.trim()
+                ?.ifEmpty { pkgInfo.packageName } ?: pkgInfo.packageName
+            val sourceDir = appInfo.sourceDir ?: return@mapNotNull null
+            val apkSizeMb = File(sourceDir).length() / (1024f * 1024f)
+            val isSystem = (appInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val hasSplits = !appInfo.splitSourceDirs.isNullOrEmpty()
+            val isPxClone = pkgInfo.packageName.contains(".pxclone")
+
+            InstalledAppItem(
+                packageName = pkgInfo.packageName,
+                label = label,
+                versionName = pkgInfo.versionName ?: "1.0",
+                sourceApkPath = sourceDir,
+                apkSizeMb = apkSizeMb,
+                isSystemApp = isSystem,
+                hasSplitApks = hasSplits,
+                isPxClone = isPxClone
+            )
+        }.sortedWith(compareBy<InstalledAppItem> { it.isSystemApp }.thenBy { it.label.lowercase() })
+    }
+
+    suspend fun loadAppIcon(packageName: String): ImageBitmap? = withContext(Dispatchers.IO) {
+        iconCache[packageName]?.let { return@withContext it }
+        runCatching {
+            val drawable = pm.getApplicationIcon(packageName)
+            drawable.toImageBitmap(sizePx = 96).also { iconCache[packageName] = it }
+        }.getOrNull()
+    }
+
+    private fun Drawable.toImageBitmap(sizePx: Int): ImageBitmap {
+        if (this is BitmapDrawable && bitmap != null) {
+            val scaled = Bitmap.createScaledBitmap(bitmap, sizePx, sizePx, true)
+            return scaled.asImageBitmap()
+        }
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        setBounds(0, 0, canvas.width, canvas.height)
+        draw(canvas)
+        return bmp.asImageBitmap()
+    }
+}
