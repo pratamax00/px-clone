@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -88,34 +89,55 @@ fun PxSplashScreen() {
                     .border(1.dp, Color(0xFF262626), RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(56.dp)) {
-                    val w = size.width
-                    val h = size.height
-                    val strokeW = w * 0.135f
+                Canvas(modifier = Modifier.size(62.dp)) {
+                    val sx = size.width / 64f
+                    val sy = size.height / 64f
+                    fun px(x: Float) = (x - 22f) * sx
+                    fun py(y: Float) = (y - 22f) * sy
+
                     val pPath = Path().apply {
-                        moveTo(w * 0.16f, h * 0.80f)
-                        lineTo(w * 0.16f, h * 0.20f)
-                        lineTo(w * 0.44f, h * 0.20f)
-                        cubicTo(w * 0.58f, h * 0.20f, w * 0.62f, h * 0.30f, w * 0.62f, h * 0.39f)
-                        cubicTo(w * 0.62f, h * 0.48f, w * 0.58f, h * 0.56f, w * 0.44f, h * 0.56f)
-                        lineTo(w * 0.18f, h * 0.56f)
+                        fillType = PathFillType.EvenOdd
+                        moveTo(px(24f), py(33f))
+                        lineTo(px(44f), py(33f))
+                        cubicTo(px(51.5f), py(33f), px(55f), py(37.5f), px(55f), py(44.5f))
+                        cubicTo(px(55f), py(51.5f), px(51.5f), py(56f), px(44f), py(56f))
+                        lineTo(px(33f), py(56f))
+                        lineTo(px(33f), py(75f))
+                        lineTo(px(24f), py(75f))
+                        close()
+
+                        moveTo(px(33f), py(40.5f))
+                        lineTo(px(42.5f), py(40.5f))
+                        cubicTo(px(45.5f), py(40.5f), px(46.8f), py(42f), px(46.8f), py(44.5f))
+                        cubicTo(px(46.8f), py(47f), px(45.5f), py(48.5f), px(42.5f), py(48.5f))
+                        lineTo(px(33f), py(48.5f))
+                        close()
                     }
-                    val xPath = Path().apply {
-                        moveTo(w * 0.58f, h * 0.42f)
-                        lineTo(w * 0.88f, h * 0.80f)
-                        moveTo(w * 0.88f, h * 0.42f)
-                        lineTo(w * 0.58f, h * 0.80f)
+                    val xMain = Path().apply {
+                        moveTo(px(55f), py(33f))
+                        lineTo(px(64.5f), py(33f))
+                        lineTo(px(84f), py(75f))
+                        lineTo(px(74.5f), py(75f))
+                        close()
                     }
-                    drawPath(
-                        pPath,
-                        color = Color.White,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                    drawPath(
-                        xPath,
-                        color = Color.White,
-                        style = Stroke(width = strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
+                    val xTopWing = Path().apply {
+                        moveTo(px(74.5f), py(33f))
+                        lineTo(px(84f), py(33f))
+                        lineTo(px(75.8f), py(50.6f))
+                        lineTo(px(71.1f), py(40.3f))
+                        close()
+                    }
+                    val xBotWing = Path().apply {
+                        moveTo(px(63.2f), py(57.4f))
+                        lineTo(px(67.9f), py(67.7f))
+                        lineTo(px(64.5f), py(75f))
+                        lineTo(px(55f), py(75f))
+                        close()
+                    }
+                    drawPath(pPath, color = Color.White)
+                    drawPath(xMain, color = Color.White)
+                    drawPath(xTopWing, color = Color(0xFFD4D4D8))
+                    drawPath(xBotWing, color = Color(0xFFD4D4D8))
                 }
             }
 

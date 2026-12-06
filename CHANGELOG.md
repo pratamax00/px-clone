@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.5] — 2026-12-07
+- **Logo Geometris `PX` Baru:** Redesign ikon & Splash Screen menjadi monogram geometris tebal dengan potongan presisi `X` beraksen perak `#D4D4D8` di atas latar AMOLED hitam pekat `#000000`.
+
 ## [v0.2.4] — 2026-12-06
 - **Perbaikan Status Berjalan Real-Time:** Mengganti cek proses klon ke `BActivityManager.get().getRunningAppProcesses(...)` + auto-refresh saat kembali ke aplikasi (`ON_RESUME`) agar status `Berjalan` & hitungan `N berjalan` akurat.
 - **Filter Paket Sistem GMS dari Home Dashboard:** Paket sistem Google (`Google Play Services`, `ConfigUpdater`, `GSF`, dll.) disembunyikan otomatis dari Home Dashboard agar tetap bersih dan dipindahkan ke tempat khusus di **Setelan → Komponen GMS Terpasang**.
