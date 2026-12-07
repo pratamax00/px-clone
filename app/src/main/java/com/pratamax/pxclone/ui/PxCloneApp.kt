@@ -519,6 +519,18 @@ fun PxCloneApp(
                 }
                 persistSnapshot(snapshot.copy(cloneMeta = newMap))
             },
+            onCreateFolderAndMove = { folderName ->
+                val updatedFolders = if (snapshot.folders.contains(folderName)) {
+                    snapshot.folders
+                } else {
+                    snapshot.folders + folderName
+                }
+                val newMap = snapshot.cloneMeta.toMutableMap().apply {
+                    put(latestItem.instanceKey, currentMeta.copy(folder = folderName))
+                }
+                persistSnapshot(snapshot.copy(folders = updatedFolders, cloneMeta = newMap))
+                showToast("Folder \"$folderName\" dibuat & klon dipindahkan")
+            },
             onToggleCloneGms = { enable ->
                 isGmsBusy = true
                 scope.launch {

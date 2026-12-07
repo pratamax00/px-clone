@@ -117,12 +117,23 @@ fun SettingsScreen(
             border = BorderStroke(1.dp, PxColors.Border),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                text = s.settingsHint,
-                fontSize = 11.sp,
-                color = PxColors.TextSecondary,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-            )
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = null,
+                    tint = PxColors.TextSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = s.settingsHint,
+                    fontSize = 11.sp,
+                    color = PxColors.TextSecondary
+                )
+            }
         }
 
         SectionLabel(s.secAppearanceLang)

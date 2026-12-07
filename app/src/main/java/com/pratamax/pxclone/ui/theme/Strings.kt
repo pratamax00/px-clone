@@ -205,7 +205,7 @@ private val StringsId = PxStrings(
 
     settingsTitle = "Pengaturan Sistem",
     settingsSub = "Tema, Bahasa, Kompatibilitas & Privasi",
-    settingsHint = "Ketuk ikon (i) di tiap fitur untuk panduan detail & tips penggunaan.",
+    settingsHint = "Ketuk ikon info di tiap fitur untuk panduan detail & tips penggunaan.",
     secAppearanceLang = "TAMPILAN & BAHASA",
     themeTitle = "Tema Tampilan",
     themeAmoled = "AMOLED",
@@ -324,7 +324,7 @@ private val StringsEn = PxStrings(
 
     settingsTitle = "System Settings",
     settingsSub = "Theme, Language, Compatibility & Privacy",
-    settingsHint = "Tap the (i) icon on any feature for detailed guidance.",
+    settingsHint = "Tap the info icon on any feature for detailed guidance.",
     secAppearanceLang = "APPEARANCE & LANGUAGE",
     themeTitle = "App Theme",
     themeAmoled = "AMOLED",
@@ -443,7 +443,7 @@ private val StringsZh = PxStrings(
 
     settingsTitle = "系统设置",
     settingsSub = "主题、语言、兼容性与隐私",
-    settingsHint = "点击各项右侧 (i) 图标查看详细说明与建议。",
+    settingsHint = "点击各项右侧信息图标查看详细说明与建议。",
     secAppearanceLang = "外观与语言",
     themeTitle = "显示主题",
     themeAmoled = "AMOLED 纯黑",

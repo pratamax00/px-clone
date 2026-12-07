@@ -18,10 +18,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,6 +32,8 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -68,6 +72,7 @@ fun CloneMenuSheet(
     isGmsBusy: Boolean,
     onDismiss: () -> Unit,
     onUpdateMeta: (CloneMeta) -> Unit,
+    onCreateFolderAndMove: (String) -> Unit,
     onToggleCloneGms: (Boolean) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
@@ -80,6 +85,7 @@ fun CloneMenuSheet(
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMemoDialog by remember { mutableStateOf(false) }
     var showFolderPicker by remember { mutableStateOf(false) }
+    var showNewFolderInPicker by remember { mutableStateOf(false) }
     var showDeviceIdDialog by remember { mutableStateOf(false) }
 
     val displayName = meta.customName.ifBlank { app.label }
@@ -203,19 +209,48 @@ fun CloneMenuSheet(
             SectionLabel(s.secPerfReset)
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    SheetOptionRow(
-                        title = s.optGms,
-                        trailing = when {
-                            !gmsSupported -> "—"
-                            isGmsBusy -> "..."
-                            app.hasGms -> s.active
-                            else -> s.off
-                        }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = gmsSupported && !isGmsBusy) {
+                                onToggleCloneGms(!app.hasGms)
+                            }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!gmsSupported) {
-                            onMessage("GMS unavailable")
-                        } else if (!isGmsBusy) {
-                            onToggleCloneGms(!app.hasGms)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(s.optGms, fontSize = 13.sp, color = PxColors.TextPrimary)
+                            Text(
+                                text = when {
+                                    !gmsSupported -> "Tidak tersedia"
+                                    isGmsBusy -> "Memproses GMS..."
+                                    app.hasGms -> s.active
+                                    else -> s.off
+                                },
+                                fontSize = 11.sp,
+                                color = if (app.hasGms) PxColors.RunningGreen else PxColors.TextMuted
+                            )
+                        }
+                        if (isGmsBusy) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = PxColors.Primary,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Switch(
+                                checked = app.hasGms,
+                                enabled = gmsSupported,
+                                onCheckedChange = { onToggleCloneGms(it) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = PxColors.OnPrimary,
+                                    checkedTrackColor = PxColors.Primary,
+                                    uncheckedThumbColor = PxColors.TextMuted,
+                                    uncheckedTrackColor = PxColors.Surface,
+                                    uncheckedBorderColor = Color.Transparent
+                                )
+                            )
                         }
                     }
                     SheetDivider()
@@ -229,7 +264,12 @@ fun CloneMenuSheet(
                         showDeviceIdDialog = true
                     }
                     SheetDivider()
-                    SheetOptionRow(s.optForceStop, if (app.isRunning) s.running else "") {
+                    SheetOptionRow(
+                        title = s.optForceStop,
+                        trailing = if (app.isRunning) s.running else "",
+                        textColor = if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted.copy(alpha = 0.45f),
+                        enabled = app.isRunning
+                    ) {
                         onDismiss()
                         onStopClone()
                     }
@@ -287,15 +327,47 @@ fun CloneMenuSheet(
                     }
                     folders.forEach { folder ->
                         SheetDivider()
-                        SheetOptionRow(folder, if (meta.folder == folder) "Aktif" else "") {
+                        SheetOptionRow(folder, if (meta.folder == folder) s.active else "") {
                             onUpdateMeta(meta.copy(folder = folder))
                             showFolderPicker = false
                             onMessage("Dipindahkan ke folder \"$folder\"")
                         }
                     }
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(
+                        onClick = {
+                            showFolderPicker = false
+                            showNewFolderInPicker = true
+                        },
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.Primary,
+                            contentColor = PxColors.OnPrimary
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(s.createFolderTitle, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
+    }
+
+    if (showNewFolderInPicker) {
+        SimpleTextInputDialog(
+            title = s.createFolderTitle,
+            initialValue = "",
+            placeholder = s.folderNamePlaceholder,
+            onDismiss = { showNewFolderInPicker = false },
+            onSave = { newFolder ->
+                if (newFolder.isNotBlank()) {
+                    onCreateFolderAndMove(newFolder)
+                    showNewFolderInPicker = false
+                }
+            }
+        )
     }
 
     if (showDeviceIdDialog) {
@@ -465,12 +537,13 @@ private fun SheetOptionRow(
     title: String,
     trailing: String,
     textColor: Color = PxColors.TextPrimary,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically

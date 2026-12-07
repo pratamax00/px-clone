@@ -1003,7 +1003,11 @@ fun CloneQuickActionDialog(
                         val s = PxStr.current
                         QuickMenuRow(s.quickOpenApp, PxColors.TextPrimary) { onDismiss(); onLaunch() }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
-                        QuickMenuRow(s.quickForceStop, if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted) {
+                        QuickMenuRow(
+                            label = s.quickForceStop,
+                            color = if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted.copy(alpha = 0.45f),
+                            enabled = app.isRunning
+                        ) {
                             onDismiss(); onStop()
                         }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
@@ -1021,12 +1025,13 @@ fun CloneQuickActionDialog(
 private fun QuickMenuRow(
     label: String,
     color: Color,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color)

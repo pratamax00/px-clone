@@ -2,6 +2,13 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.11] — 2026-12-07
+- **Toggle GMS + Loading Spinner di Detail Klon (`⋮`):** Opsi GMS di `CloneMenuSheet` kini berupa Switch Toggle dengan spinner loading melingkar saat memproses pemasangan/penghapusan GMS.
+- **Tombol Disabled Tidak Bisa Diketuk:** Aksi `Hentikan Paksa` saat aplikasi tidak berjalan kini benar-benar nonaktif (`enabled = false`) dan berwarna redup.
+- **Buat Folder Baru Langsung dari Pindah Folder:** Dialog `Pilih Folder` di detail klon kini dilengkapi tombol `+ Buat Folder` yang langsung membuat folder & memindahkan klon.
+- **Ikon Info Asli di Panduan Setelan:** Banner panduan di `SettingsScreen` kini menampilkan ikon `Icons.Rounded.Info` asli (bukan teks `(i)`).
+- **Perbaikan Layout Preview FigCraft Screen 01:** Elemen Search Bar, Filter Pill, dan Grid pada `01 - Dashboard Klon` digeser rapi di bawah kartu update sehingga 100% bebas tumpang tindih.
+
 ## [v0.2.10] — 2026-12-07
 - **Kartu Update Rapi Tanpa Menutupi UI:** Kartu pembaruan kini berada rapi di bawah header `PX-CLONE` tanpa stack peek, tanpa menutupi elemen UI lain, dengan tombol tutup `✕` di pojok kanan atas kartu, outer glow lembut, dan tap kartu untuk melihat changelog ringkas.
 
