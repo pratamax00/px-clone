@@ -179,6 +179,26 @@ fun DashboardScreen(
                 }
             }
 
+            // Clean in-flow update card below header (never overlaps UI)
+            AnimatedVisibility(
+                visible = floatingUpdate != null,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                floatingUpdate?.let { release ->
+                    Column {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        FloatingUpdateBanner(
+                            release = release,
+                            isDownloading = isDownloadingUpdate,
+                            progress = downloadProgress,
+                            onInstallClick = { onInstallFloatingUpdate(release) },
+                            onDismiss = onDismissFloatingUpdate
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
             Row(
@@ -332,27 +352,6 @@ fun DashboardScreen(
                         )
                     }
                 }
-            }
-        }
-
-        // True Floating Overlay Update Window (matching notif float.jpeg)
-        AnimatedVisibility(
-            visible = floatingUpdate != null,
-            enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 2 }),
-            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 2 }),
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
-                .padding(top = 66.dp, start = 14.dp, end = 14.dp)
-        ) {
-            floatingUpdate?.let { release ->
-                FloatingUpdateBanner(
-                    release = release,
-                    isDownloading = isDownloadingUpdate,
-                    progress = downloadProgress,
-                    onInstallClick = { onInstallFloatingUpdate(release) },
-                    onDismiss = onDismissFloatingUpdate
-                )
             }
         }
 
@@ -760,76 +759,57 @@ private fun FloatingUpdateBanner(
         }
     }
 
-    var isExpanded by remember { mutableStateOf(false) }
     var showChangelogDialog by remember { mutableStateOf(false) }
     val s = PxStr.current
-    val glowColor = if (PxColors.IsDark) Color(0x40FFFFFF) else Color(0x280F172A)
+    val glowColor = if (PxColors.IsDark) Color(0x38FFFFFF) else Color(0x220F172A)
 
-    Box(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 14.dp)
+            .shadow(
+                elevation = 14.dp,
+                shape = RoundedCornerShape(20.dp),
+                ambientColor = glowColor,
+                spotColor = glowColor
+            ),
+        color = PxColors.Surface,
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (PxColors.IsDark) Color(0xFF34343A) else PxColors.Border
+        )
     ) {
-        // Stacked back-card peek layer (gives floating depth like notif float.jpeg)
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp)
-                .height(22.dp)
-                .align(Alignment.BottomCenter),
-            color = PxColors.SurfaceElevated,
-            shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
-            border = BorderStroke(1.dp, PxColors.Border)
-        ) {}
-
-        // Main Floating Card with subtle outer glow / soft shadow
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 6.dp)
-                .shadow(
-                    elevation = 16.dp,
-                    shape = RoundedCornerShape(22.dp),
-                    ambientColor = glowColor,
-                    spotColor = glowColor
-                ),
-            color = PxColors.Surface,
-            shape = RoundedCornerShape(22.dp),
-            border = BorderStroke(
-                width = 1.dp,
-                color = if (PxColors.IsDark) Color(0xFF34343A) else PxColors.Border
-            )
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { showChangelogDialog = true }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(start = 14.dp, top = 14.dp, end = 34.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: 46dp progress ring wrapping mini PX icon
+                    // Left: 44dp progress ring wrapping mini PX icon
                     Box(
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(44.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         CircularProgressIndicator(
                             progress = { if (isDownloading) progress.coerceIn(0.06f, 1f) else 0.72f },
-                            modifier = Modifier.size(46.dp),
+                            modifier = Modifier.size(44.dp),
                             color = if (isDownloading) PxColors.RunningGreen else PxColors.Primary,
                             trackColor = PxColors.Border,
-                            strokeWidth = 2.8.dp
+                            strokeWidth = 2.6.dp
                         )
                         Surface(
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(28.dp),
                             color = if (PxColors.IsDark) Color.Black else PxColors.Primary,
-                            shape = RoundedCornerShape(9.dp),
+                            shape = RoundedCornerShape(8.dp),
                             border = BorderStroke(1.dp, PxColors.Border)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
                                     text = "PX",
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (PxColors.IsDark) Color.White else PxColors.OnPrimary
                                 )
@@ -837,7 +817,7 @@ private fun FloatingUpdateBanner(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(14.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
 
                     // Center: Title + live MB/size subtitle
                     Column(modifier = Modifier.weight(1f)) {
@@ -849,7 +829,7 @@ private fun FloatingUpdateBanner(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(modifier = Modifier.height(3.dp))
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = subtitleText,
                             fontSize = 12.sp,
@@ -864,7 +844,7 @@ private fun FloatingUpdateBanner(
                     // Right: Single clean pill badge (Perbarui / %)
                     Surface(
                         modifier = Modifier
-                            .height(32.dp)
+                            .height(30.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .clickable(enabled = !isDownloading, onClick = onInstallClick),
                         color = if (isDownloading) PxColors.SurfaceElevated else PxColors.Primary,
@@ -872,36 +852,16 @@ private fun FloatingUpdateBanner(
                         border = if (isDownloading) BorderStroke(1.dp, PxColors.Border) else null
                     ) {
                         Box(
-                            modifier = Modifier.padding(horizontal = 14.dp),
+                            modifier = Modifier.padding(horizontal = 13.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (isDownloading) "${(progress * 100).toInt()}%" else s.updateNowBtn,
-                                fontSize = 12.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = if (isDownloading) PxColors.RunningGreen else PxColors.OnPrimary
                             )
                         }
-                    }
-                }
-
-                // Expandable release notes when user taps bottom-right floating pill
-                AnimatedVisibility(visible = isExpanded) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 18.dp)
-                    ) {
-                        HorizontalDivider(color = PxColors.Divider)
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = release.changelog,
-                            fontSize = 11.sp,
-                            lineHeight = 16.sp,
-                            color = PxColors.TextSecondary,
-                            maxLines = 5,
-                            overflow = TextOverflow.Ellipsis
-                        )
                     }
                 }
 
@@ -916,58 +876,24 @@ private fun FloatingUpdateBanner(
                     )
                 }
             }
-        }
 
-        // Bottom-right overlapping floating chip (like "v +1" pill in notif float.jpeg)
-        Surface(
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 10.dp),
-            color = PxColors.SurfaceElevated,
-            shape = RoundedCornerShape(999.dp),
-            border = BorderStroke(1.dp, PxColors.Border),
-            shadowElevation = 6.dp
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            // Close (X) neatly anchored at the top-right corner of the card
+            if (!isDownloading) {
                 Box(
                     modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 6.dp, end = 6.dp)
+                        .size(24.dp)
                         .clip(CircleShape)
-                        .clickable { isExpanded = !isExpanded }
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                        .clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        tint = PxColors.TextSecondary,
-                        modifier = Modifier.size(16.dp)
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = s.close,
+                        tint = PxColors.TextMuted,
+                        modifier = Modifier.size(14.dp)
                     )
-                }
-                if (!isDownloading) {
-                    Box(
-                        modifier = Modifier
-                            .width(1.dp)
-                            .height(12.dp)
-                            .background(PxColors.Border)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .clickable(onClick = onDismiss)
-                            .padding(horizontal = 4.dp, vertical = 1.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = s.close,
-                            tint = PxColors.TextMuted,
-                            modifier = Modifier.size(14.dp)
-                        )
-                    }
                 }
             }
         }

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.10] — 2026-12-07
+- **Kartu Update Rapi Tanpa Menutupi UI:** Kartu pembaruan kini berada rapi di bawah header `PX-CLONE` tanpa stack peek, tanpa menutupi elemen UI lain, dengan tombol tutup `✕` di pojok kanan atas kartu, outer glow lembut, dan tap kartu untuk melihat changelog ringkas.
+
 ## [v0.2.9] — 2026-12-07
 - **Ikon Aplikasi Asli di Detail Klon (`⋮`):** Header `CloneMenuSheet` kini menampilkan ikon aplikasi asli dari `AppRepository` (bukan huruf inisial).
 - **Label "Memuat daftar klon..." di Skeleton Loading:** Indikator spinner mini + teks status ditambahkan di atas skeleton Grid & List.
