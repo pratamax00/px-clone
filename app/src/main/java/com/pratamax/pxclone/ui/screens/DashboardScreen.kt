@@ -89,6 +89,12 @@ import com.pratamax.pxclone.ui.components.SmallPillTag
 import com.pratamax.pxclone.ui.theme.PxColors
 import com.pratamax.pxclone.ui.theme.PxStr
 
+enum class DashboardSortMode {
+    RUNNING,
+    NAME,
+    NUMBER
+}
+
 @Composable
 fun DashboardScreen(
     clones: List<VirtualCloneItem>,
@@ -96,6 +102,14 @@ fun DashboardScreen(
     folders: List<String>,
     selectedFolder: String?,
     onSelectFolder: (String?) -> Unit,
+    sortMode: DashboardSortMode,
+    onSortModeChange: (DashboardSortMode) -> Unit,
+    selectedKeys: Set<String>,
+    onToggleSelectKey: (String) -> Unit,
+    onClearSelection: () -> Unit,
+    onBulkMoveFolder: () -> Unit,
+    onBulkStop: () -> Unit,
+    onBulkDelete: () -> Unit,
     isLoading: Boolean,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
@@ -118,6 +132,7 @@ fun DashboardScreen(
     val s = PxStr.current
     val runningCount = remember(clones) { clones.count { it.isRunning } }
     var isListView by remember { mutableStateOf(false) }
+    val isSelectionMode = selectedKeys.isNotEmpty()
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -251,13 +266,32 @@ fun DashboardScreen(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SmallPillTag(s.all, active = selectedFolder == null) { onSelectFolder(null) }
-                folders.take(3).forEach { folder ->
-                    SmallPillTag(folder, active = selectedFolder == folder) {
-                        onSelectFolder(if (selectedFolder == folder) null else folder)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    SmallPillTag(s.all, active = selectedFolder == null) { onSelectFolder(null) }
+                    folders.take(2).forEach { folder ->
+                        SmallPillTag(folder, active = selectedFolder == folder) {
+                            onSelectFolder(if (selectedFolder == folder) null else folder)
+                        }
                     }
+                }
+                val sortLabel = when (sortMode) {
+                    DashboardSortMode.RUNNING -> "↕ Aktif"
+                    DashboardSortMode.NAME -> "↕ A-Z"
+                    DashboardSortMode.NUMBER -> "↕ #No"
+                }
+                SmallPillTag(sortLabel, active = sortMode != DashboardSortMode.RUNNING) {
+                    val next = when (sortMode) {
+                        DashboardSortMode.RUNNING -> DashboardSortMode.NAME
+                        DashboardSortMode.NAME -> DashboardSortMode.NUMBER
+                        DashboardSortMode.NUMBER -> DashboardSortMode.RUNNING
+                    }
+                    onSortModeChange(next)
                 }
             }
 
@@ -310,9 +344,16 @@ fun DashboardScreen(
                             displayName = name,
                             subLabel = sub,
                             packageName = app.packageName,
+                            colorTagHex = meta?.colorTagHex.orEmpty(),
+                            isSelected = selectedKeys.contains(app.instanceKey),
+                            isSelectionMode = isSelectionMode,
                             repository = repository,
-                            onClick = { onTileClick(app) },
-                            onLongClick = { onTileLongClick(app) },
+                            onClick = {
+                                if (isSelectionMode) onToggleSelectKey(app.instanceKey) else onTileClick(app)
+                            },
+                            onLongClick = {
+                                if (isSelectionMode) onToggleSelectKey(app.instanceKey) else onTileLongClick(app)
+                            },
                             onMenuClick = { onTileMenuClick(app) }
                         )
                     }
@@ -338,9 +379,16 @@ fun DashboardScreen(
                             displayName = meta?.customName?.ifBlank { app.label } ?: app.label,
                             subLabel = sub,
                             packageName = app.packageName,
+                            colorTagHex = meta?.colorTagHex.orEmpty(),
+                            isSelected = selectedKeys.contains(app.instanceKey),
+                            isSelectionMode = isSelectionMode,
                             repository = repository,
-                            onClick = { onTileClick(app) },
-                            onLongClick = { onTileLongClick(app) },
+                            onClick = {
+                                if (isSelectionMode) onToggleSelectKey(app.instanceKey) else onTileClick(app)
+                            },
+                            onLongClick = {
+                                if (isSelectionMode) onToggleSelectKey(app.instanceKey) else onTileLongClick(app)
+                            },
                             onMenuClick = { onTileMenuClick(app) }
                         )
                     }
@@ -348,7 +396,7 @@ fun DashboardScreen(
             }
         }
 
-        // Docked Bottom Navigation Bar
+        // Docked Bottom Navigation Bar (switches to Multi-Select Bar when items are selected)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -357,6 +405,45 @@ fun DashboardScreen(
         ) {
             Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
                 HorizontalDivider(thickness = 1.dp, color = PxColors.Divider)
+                if (isSelectionMode) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(68.dp)
+                            .padding(horizontal = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${selectedKeys.size} dipilih",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PxColors.TextPrimary
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SmallPillTag("Folder", active = false, onClick = onBulkMoveFolder)
+                            SmallPillTag("Hentikan", active = false, onClick = onBulkStop)
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(onClick = onBulkDelete),
+                                color = PxColors.Destructive.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text(
+                                    text = "Hapus",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PxColors.Destructive,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                            IconButton(onClick = onClearSelection, modifier = Modifier.size(32.dp)) {
+                                Icon(Icons.Rounded.Close, contentDescription = s.close, tint = PxColors.TextMuted)
+                            }
+                        }
+                    }
+                } else {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -441,6 +528,7 @@ fun DashboardScreen(
                         )
                     }
                 }
+                }
             }
         }
     }
@@ -454,6 +542,9 @@ private fun CloneGridTile(
     displayName: String,
     subLabel: String,
     packageName: String,
+    colorTagHex: String,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
     repository: AppRepository,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -474,6 +565,11 @@ private fun CloneGridTile(
         value = repository.loadAppIcon(packageName)
     }
 
+    val tagColor = remember(colorTagHex) {
+        if (colorTagHex.isBlank()) null
+        else runCatching { Color(android.graphics.Color.parseColor(colorTagHex)) }.getOrNull()
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -491,40 +587,76 @@ private fun CloneGridTile(
             ),
         color = PxColors.Surface,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else PxColors.Border)
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = when {
+                isSelected -> PxColors.Primary
+                isRunning -> PxColors.RunningBorder
+                tagColor != null -> tagColor.copy(alpha = 0.55f)
+                else -> PxColors.Border
+            }
+        )
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
-            Box(
-                modifier = Modifier
-                    .height(20.dp)
-                    .align(Alignment.TopStart)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (isRunning) PxColors.RunningGreen else PxColors.BadgeIdleBg)
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.align(Alignment.TopStart),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = "#$cloneNumber",
-                    color = if (isRunning) Color.Black else PxColors.BadgeIdleFg,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Box(
+                    modifier = Modifier
+                        .height(20.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(if (isRunning) PxColors.RunningGreen else PxColors.BadgeIdleBg)
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "#$cloneNumber",
+                        color = if (isRunning) Color.Black else PxColors.BadgeIdleFg,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (tagColor != null) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(tagColor)
+                    )
+                }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .align(Alignment.TopEnd)
-                    .clip(CircleShape)
-                    .clickable(onClick = onMenuClick),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "Menu",
-                    tint = PxColors.TextSecondary,
-                    modifier = Modifier.size(18.dp)
-                )
+            if (isSelectionMode) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .background(if (isSelected) PxColors.Primary else PxColors.SurfaceElevated),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Text("✓", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = PxColors.OnPrimary)
+                    }
+                }
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .align(Alignment.TopEnd)
+                        .clip(CircleShape)
+                        .clickable(onClick = onMenuClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "Menu",
+                        tint = PxColors.TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
 
             Column(
@@ -581,6 +713,9 @@ private fun CloneListRowItem(
     displayName: String,
     subLabel: String,
     packageName: String,
+    colorTagHex: String,
+    isSelected: Boolean,
+    isSelectionMode: Boolean,
     repository: AppRepository,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -588,6 +723,10 @@ private fun CloneListRowItem(
 ) {
     val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
         value = repository.loadAppIcon(packageName)
+    }
+    val tagColor = remember(colorTagHex) {
+        if (colorTagHex.isBlank()) null
+        else runCatching { Color(android.graphics.Color.parseColor(colorTagHex)) }.getOrNull()
     }
 
     Surface(
@@ -597,7 +736,15 @@ private fun CloneListRowItem(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         color = PxColors.Surface,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else PxColors.Border)
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = when {
+                isSelected -> PxColors.Primary
+                isRunning -> PxColors.RunningBorder
+                tagColor != null -> tagColor.copy(alpha = 0.55f)
+                else -> PxColors.Border
+            }
+        )
     ) {
         Row(
             modifier = Modifier
@@ -966,6 +1113,7 @@ fun CloneQuickActionDialog(
     onLaunch: () -> Unit,
     onStop: () -> Unit,
     onClonePlusOne: () -> Unit,
+    onStartMultiSelect: () -> Unit,
     onDelete: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -1005,6 +1153,8 @@ fun CloneQuickActionDialog(
                         }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
                         QuickMenuRow(s.quickClonePlusOne, PxColors.TextPrimary) { onDismiss(); onClonePlusOne() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
+                        QuickMenuRow("Pilih Banyak", PxColors.TextPrimary) { onDismiss(); onStartMultiSelect() }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
                         QuickMenuRow(s.quickDeleteClone, PxColors.Destructive) { onDismiss(); onDelete() }
                     }

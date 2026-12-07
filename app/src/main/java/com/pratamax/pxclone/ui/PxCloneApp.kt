@@ -18,6 +18,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -75,6 +76,7 @@ import com.pratamax.pxclone.ui.screens.CloneMenuSheet
 import com.pratamax.pxclone.ui.screens.CloneQuickActionDialog
 import com.pratamax.pxclone.ui.screens.CreateFolderDialog
 import com.pratamax.pxclone.ui.screens.DashboardScreen
+import com.pratamax.pxclone.ui.screens.DashboardSortMode
 import com.pratamax.pxclone.ui.screens.SettingsScreen
 import com.pratamax.pxclone.ui.theme.PxCloneTheme
 import com.pratamax.pxclone.ui.theme.PxColors
@@ -110,6 +112,9 @@ fun PxCloneApp(
 
     var dashboardSearch by remember { mutableStateOf("") }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
+    var sortMode by remember { mutableStateOf(DashboardSortMode.RUNNING) }
+    var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showBulkFolderPicker by remember { mutableStateOf(false) }
     var isVaultMode by remember { mutableStateOf(false) }
     var addSearch by remember { mutableStateOf("") }
     var addFilter by remember { mutableStateOf(AddAppFilter.USER) }
@@ -139,8 +144,14 @@ fun PxCloneApp(
             ?.updateCachedSettings(updated.settings)
     }
 
-    BackHandler(enabled = route != PxRoute.DASHBOARD || selectedFolder != null || dashboardSearch.isNotEmpty()) {
+    BackHandler(
+        enabled = route != PxRoute.DASHBOARD ||
+            selectedKeys.isNotEmpty() ||
+            selectedFolder != null ||
+            dashboardSearch.isNotEmpty()
+    ) {
         when {
+            selectedKeys.isNotEmpty() -> selectedKeys = emptySet()
             route != PxRoute.DASHBOARD -> route = PxRoute.DASHBOARD
             dashboardSearch.isNotEmpty() -> dashboardSearch = ""
             selectedFolder != null -> selectedFolder = null
@@ -318,10 +329,10 @@ fun PxCloneApp(
         }
     }
 
-    val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, isVaultMode, snapshot) {
+    val visibleClones by remember(virtualClones, dashboardSearch, selectedFolder, isVaultMode, snapshot, sortMode) {
         derivedStateOf {
             val q = dashboardSearch.trim().lowercase(Locale.getDefault())
-            virtualClones.filter { item ->
+            val filtered = virtualClones.filter { item ->
                 val meta = snapshot.cloneMeta[item.instanceKey]
                 val matchesVault = if (isVaultMode) meta?.isHiddenInVault == true else meta?.isHiddenInVault != true
                 val matchesFolder = selectedFolder == null || meta?.folder == selectedFolder
@@ -330,6 +341,18 @@ fun PxCloneApp(
                     displayName.lowercase(Locale.getDefault()).contains(q) ||
                     item.packageName.lowercase(Locale.getDefault()).contains(q)
                 matchesVault && matchesFolder && matchesQuery
+            }
+            when (sortMode) {
+                DashboardSortMode.RUNNING -> filtered.sortedWith(
+                    compareByDescending<VirtualCloneItem> { it.isRunning }
+                        .thenBy { (snapshot.cloneMeta[it.instanceKey]?.customName?.ifBlank { it.label } ?: it.label).lowercase(Locale.getDefault()) }
+                )
+                DashboardSortMode.NAME -> filtered.sortedBy {
+                    (snapshot.cloneMeta[it.instanceKey]?.customName?.ifBlank { it.label } ?: it.label).lowercase(Locale.getDefault())
+                }
+                DashboardSortMode.NUMBER -> filtered.sortedWith(
+                    compareBy<VirtualCloneItem> { it.cloneNumber }.thenBy { it.label.lowercase(Locale.getDefault()) }
+                )
             }
         }
     }
@@ -409,6 +432,32 @@ fun PxCloneApp(
                             folders = snapshot.folders,
                             selectedFolder = selectedFolder,
                             onSelectFolder = { selectedFolder = it },
+                            sortMode = sortMode,
+                            onSortModeChange = { sortMode = it },
+                            selectedKeys = selectedKeys,
+                            onToggleSelectKey = { key ->
+                                selectedKeys = if (selectedKeys.contains(key)) selectedKeys - key else selectedKeys + key
+                            },
+                            onClearSelection = { selectedKeys = emptySet() },
+                            onBulkMoveFolder = { showBulkFolderPicker = true },
+                            onBulkStop = {
+                                val targets = virtualClones.filter { selectedKeys.contains(it.instanceKey) }
+                                scope.launch {
+                                    targets.forEach { virtualEngine.stopClone(it.packageName, it.userId) }
+                                    selectedKeys = emptySet()
+                                    refreshVirtualClones()
+                                    showToast("${targets.size} klon dihentikan")
+                                }
+                            },
+                            onBulkDelete = {
+                                val targets = virtualClones.filter { selectedKeys.contains(it.instanceKey) }
+                                scope.launch {
+                                    targets.forEach { virtualEngine.removeClone(it.packageName, it.userId) }
+                                    selectedKeys = emptySet()
+                                    refreshVirtualClones()
+                                    showToast("${targets.size} klon dihapus")
+                                }
+                            },
                             isLoading = isLoadingClones,
                             searchQuery = dashboardSearch,
                             onSearchChange = { dashboardSearch = it },
@@ -601,6 +650,19 @@ fun PxCloneApp(
                     showToast(err.message ?: "Gagal membuat pintasan")
                 }
             },
+            onReclone = {
+                scope.launch {
+                    cloningBannerText = "Memperbarui ${latestItem.label} (#${latestItem.cloneNumber})..."
+                    val res = virtualEngine.reclonePackage(latestItem.packageName, latestItem.userId)
+                    cloningBannerText = null
+                    res.onSuccess {
+                        refreshVirtualClones()
+                        showToast("${latestItem.label} (#${latestItem.cloneNumber}) berhasil diperbarui")
+                    }.onFailure { err ->
+                        showToast(err.message ?: "Gagal memperbarui klon")
+                    }
+                }
+            },
             onToggleCloneGms = { enable ->
                 isGmsBusy = true
                 scope.launch {
@@ -697,10 +759,13 @@ fun PxCloneApp(
             },
             onClonePlusOne = {
                 scope.launch {
-                    virtualEngine.cloneInstalledApp(item.packageName, 1)
+                    virtualEngine.cloneInstalledApp(item.packageName, 1, snapshot.settings.defaultGmsForNewClones)
                     refreshVirtualClones()
                     showToast("Berhasil menambahkan +1 klon $displayName")
                 }
+            },
+            onStartMultiSelect = {
+                selectedKeys = selectedKeys + item.instanceKey
             },
             onDelete = {
                 scope.launch {
@@ -710,6 +775,55 @@ fun PxCloneApp(
                 }
             }
         )
+    }
+
+    if (showBulkFolderPicker) {
+        Dialog(onDismissRequest = { showBulkFolderPicker = false }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Pindahkan ${selectedKeys.size} klon ke folder",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PxColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    val allFolderChoices = listOf("") + snapshot.folders
+                    allFolderChoices.forEach { folder ->
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 3.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val newMap = snapshot.cloneMeta.toMutableMap()
+                                    selectedKeys.forEach { key ->
+                                        val existing = newMap[key] ?: CloneMeta(packageName = key)
+                                        newMap[key] = existing.copy(folder = folder)
+                                    }
+                                    persistSnapshot(snapshot.copy(cloneMeta = newMap))
+                                    val movedCount = selectedKeys.size
+                                    selectedKeys = emptySet()
+                                    showBulkFolderPicker = false
+                                    showToast("$movedCount klon dipindahkan")
+                                },
+                            color = PxColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = folder.ifBlank { "Tanpa Folder" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = PxColors.TextPrimary,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (showCreateFolderDialog) {

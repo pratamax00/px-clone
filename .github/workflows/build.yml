@@ -46,6 +46,9 @@ jobs:
               -dname "CN=PX-Clone, OU=OpenSource, O=PX-Clone, L=Jakarta, C=ID"
           fi
 
+      - name: Run Unit Tests
+        run: gradle :app:testReleaseUnitTest --stacktrace
+
       - name: Build Signed Release APK
         env:
           PXCLONE_KEYSTORE_PATH: ${{ github.workspace }}/release.jks

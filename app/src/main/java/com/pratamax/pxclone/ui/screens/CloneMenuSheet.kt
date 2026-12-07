@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -74,6 +75,7 @@ fun CloneMenuSheet(
     onUpdateMeta: (CloneMeta) -> Unit,
     onCreateFolderAndMove: (String) -> Unit,
     onPinShortcut: () -> Unit,
+    onReclone: () -> Unit,
     onToggleCloneGms: (Boolean) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
@@ -87,6 +89,7 @@ fun CloneMenuSheet(
     var showMemoDialog by remember { mutableStateOf(false) }
     var showFolderPicker by remember { mutableStateOf(false) }
     var showNewFolderInPicker by remember { mutableStateOf(false) }
+    var showColorPicker by remember { mutableStateOf(false) }
     var showDeviceIdDialog by remember { mutableStateOf(false) }
 
     val displayName = meta.customName.ifBlank { app.label }
@@ -149,7 +152,7 @@ fun CloneMenuSheet(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         QuickSheetAction(s.sheetColor, false, Modifier.weight(1f)) {
-                            onMessage("Tag warna klon diperbarui")
+                            showColorPicker = true
                         }
                         QuickSheetAction("Klon +1", true, Modifier.weight(1f)) {
                             onDismiss()
@@ -207,7 +210,8 @@ fun CloneMenuSheet(
                     }
                     SheetDivider()
                     SheetOptionRow(s.optReclone, "") {
-                        onMessage("Re-clone segera hadir")
+                        onDismiss()
+                        onReclone()
                     }
                 }
             }
@@ -374,6 +378,73 @@ fun CloneMenuSheet(
                 }
             }
         )
+    }
+
+    if (showColorPicker) {
+        val swatches = listOf(
+            "" to "Tanpa Warna",
+            "#38BDF8" to "Biru",
+            "#22C55E" to "Hijau",
+            "#F59E0B" to "Kuning",
+            "#EF4444" to "Merah",
+            "#A855F7" to "Ungu",
+            "#EC4899" to "Pink"
+        )
+        Dialog(onDismissRequest = { showColorPicker = false }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("Tag Warna Klon", style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        swatches.forEach { (hex, label) ->
+                            val isSel = meta.colorTagHex.equals(hex, ignoreCase = true)
+                            val dotColor = if (hex.isBlank()) PxColors.SurfaceElevated else runCatching {
+                                Color(android.graphics.Color.parseColor(hex))
+                            }.getOrElse { PxColors.SurfaceElevated }
+                            Surface(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .clickable {
+                                        onUpdateMeta(meta.copy(colorTagHex = hex))
+                                        showColorPicker = false
+                                        onMessage("Tag warna: $label")
+                                    },
+                                shape = CircleShape,
+                                color = dotColor,
+                                border = BorderStroke(
+                                    width = if (isSel) 2.5.dp else 1.dp,
+                                    color = if (isSel) PxColors.Primary else PxColors.Border
+                                )
+                            ) {
+                                if (hex.isBlank()) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("✕", fontSize = 11.sp, color = PxColors.TextMuted)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = { showColorPicker = false },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = PxColors.SurfaceElevated,
+                            contentColor = PxColors.TextPrimary
+                        )
+                    ) { Text(s.close, fontWeight = FontWeight.SemiBold) }
+                }
+            }
+        }
     }
 
     if (showDeviceIdDialog) {

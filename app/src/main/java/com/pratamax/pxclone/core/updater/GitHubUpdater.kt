@@ -134,7 +134,7 @@ class GitHubUpdater(
         context.startActivity(intent)
     }
 
-    private fun isVersionNewer(remoteTag: String, localVersion: String): Boolean {
+    internal fun isVersionNewer(remoteTag: String, localVersion: String): Boolean {
         val remoteParts = extractNumericParts(remoteTag)
         val localParts = extractNumericParts(localVersion)
         val maxLen = maxOf(remoteParts.size, localParts.size)

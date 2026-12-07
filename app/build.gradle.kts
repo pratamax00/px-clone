@@ -12,8 +12,8 @@ android {
         applicationId = "com.pratamax.pxclone"
         minSdk = 24
         targetSdk = 28
-        versionCode = 18
-        versionName = "0.3.3"
+        versionCode = 19
+        versionName = "0.4.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -41,8 +41,8 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             val ksPath = System.getenv("PXCLONE_KEYSTORE_PATH")
             signingConfig = if (!ksPath.isNullOrBlank()) {
                 signingConfigs.getByName("release")
@@ -111,6 +111,9 @@ dependencies {
     implementation("androidx.compose.animation:animation")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

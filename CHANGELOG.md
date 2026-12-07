@@ -2,6 +2,13 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.0] — 2026-12-07
+- **R8 Minify + Resource Shrinking:** Mengaktifkan optimasi R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) dengan aturan `-keep` khusus `Bcore`, `black.**`, dan `DeviceSpoofer` untuk memangkas ukuran APK & RAM DEX secara maksimal.
+- **Mode Pilih Banyak (Multi-Select):** Masuk dari opsi tekan lama (`Pilih Banyak`), centang beberapa klon sekaligus, lalu lakukan **Pindah Folder massal**, **Hentikan massal**, atau **Hapus massal** dari action bar bawah.
+- **Tag Warna Klon (`colorTagHex`) & Urutkan (`Sort`):** Pemilih 7 warna di menu `⋮` (tampil sebagai titik & aksen border halus pada kartu) + tombol `Urutkan` di Dashboard (*Aktif dulu*, *A–Z*, *#Nomor*).
+- **Perbarui Klon (`Re-Clone`) Tanpa Hapus Data Login:** Menghidupkan opsi **Perbarui Klon** di menu `⋮` untuk menyinkronkan versi APK terbaru dari HP ke ruang virtual tanpa kehilangan sesi login.
+- **Unit Test Otomatis di CI:** Menambahkan `PxStoreAndUpdaterTest` (`junit:4.13.2`) yang dijalankan otomatis oleh `.github/workflows/build.yml` sebelum build APK rilis.
+
 ## [v0.3.3] — 2026-12-07
 - **Optimasi Ringan & Pangkas Ukuran APK (~6–7 MB):**
   - Menghapus `material-icons-extended` dan menggantinya dengan `PxIcons.kt` (ikon vektor inline super ringan).

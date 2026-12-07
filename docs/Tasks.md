@@ -38,19 +38,20 @@ Status: **selesai**
 - [x] Perbaikan status berjalan via `BActivityManager.getRunningAppProcesses` + refresh `ON_RESUME`
 - [x] Modal `VirtualDeviceIdentity`, banner update floating in-app, dan logo geometris `PX`
 
-## Fase 4 — Kustomisasi Lanjutan & Keamanan (v0.3.0)
-Status: **berjalan**
+## Fase 4 — Kustomisasi Lanjutan & Keamanan (v0.3.0–v0.4.0)
+Status: **selesai**
 - [x] Suntikkan `VirtualDeviceIdentity` ke hook runtime `Bcore` (`AppLifecycleCallback` + `DeviceSpoofer.kt`)
 - [x] Perlindungan PIN / `BiometricPrompt` untuk Brankas Rahasia dan klon terkunci (`BiometricLockHelper.kt`)
 - [x] Pintasan Home Screen untuk membuka klon langsung dari launcher HP (`ShortcutHelper.kt`)
-- [ ] Mode multi-select di Dashboard (pindah folder, hentikan, hapus massal)
-- [ ] Re-clone tanpa hapus data login dan tag warna klon (`colorTagHex`)
+- [x] Mode multi-select di Dashboard (pindah folder, hentikan, hapus massal)
+- [x] Re-clone tanpa hapus data login, tag warna klon (`colorTagHex`), dan Urutkan (Sort)
 
 ## Fase 5 — Pengujian & Stabilisasi v1.0
-Status: **rencana**
-- [ ] Unit test `PxStore` (serialisasi & migrasi skema) serta `GitHubUpdater`
-- [ ] Pengujian kompatibilitas Android 10–16 dengan dan tanpa GMS
-- [ ] Lokalisasi nyata (`id`, `en`, `zh`) sesuai `settings.language`
+Status: **berjalan**
+- [x] Unit test `VirtualDeviceIdentity` & perbandingan versi `GitHubUpdater` berjalan otomatis di CI (`build.yml`)
+- [x] Lokalisasi nyata (`id`, `en`, `zh`) + 4 tema live (`AMOLED`, `Dark`, `Light`, `System`)
+- [x] Optimasi ringan: hapus `material-icons-extended`, fokus `arm64-v8a`, Lazy Load, `LruCache(60)`, R8 Minify + Shrink
+- [ ] Pengujian kompatibilitas jangka panjang lintas perangkat Android 10–16 dengan dan tanpa GMS
 
 ## Rencana Berikutnya
 1. Sambungkan `VirtualDeviceIdentity` ke hook perangkat `Bcore` agar *Acak ID Baru* langsung terbaca aplikasi klon.

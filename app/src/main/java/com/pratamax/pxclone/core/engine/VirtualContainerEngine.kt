@@ -284,6 +284,20 @@ class VirtualContainerEngine(private val context: Context) {
         }
     }
 
+    suspend fun reclonePackage(packageName: String, userId: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val core = BlackBoxCore.get()
+            runCatching { core.stopPackage(packageName, userId) }
+            val res = withTimeout(20_000L) {
+                core.installPackageAsUser(packageName, userId)
+            }
+            if (!res.success) {
+                throw IllegalStateException(res.msg ?: "Gagal memperbarui klon $packageName.")
+            }
+            DiagnosticLogger.log("RECLONE", "Berhasil memperbarui $packageName (slot #$userId) tanpa hapus data login")
+        }
+    }
+
     fun isGmsSupported(): Boolean = runCatching { GmsCore.isSupportGms() }.getOrDefault(false)
 
     fun isGmsInstalled(userId: Int = 0): Boolean =
