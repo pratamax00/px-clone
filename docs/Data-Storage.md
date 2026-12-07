@@ -39,8 +39,8 @@ Diverifikasi dari `app/src/main/java/com/pratamax/pxclone/core/storage/PxStore.k
 ### `PxSettings`
 | Field | Tipe | Default | Keterangan |
 | :--- | :--- | :--- | :--- |
-| `themeMode` | `String` | `"AMOLED"` | Mode tema (saat ini `"AMOLED"`). |
-| `language` | `String` | `"id"` | `"id"`, `"en"`, atau `"zh"` (UI masih hardcoded ID). |
+| `themeMode` | `String` | `"AMOLED"` | Mode tema: `"AMOLED"`, `"DARK"`, `"LIGHT"`, atau `"SYSTEM"`. |
+| `language` | `String` | `"id"` | Kode bahasa aktif: `"id"`, `"en"`, atau `"zh"` (live via `Strings.kt`). |
 | `hideRoot` | `Boolean` | `true` | `ClientConfiguration.isHideRoot()`. |
 | `bgNotification` | `Boolean` | `false` | `ClientConfiguration.isEnableDaemonService()`. |
 | `keepAlive` | `Boolean` | `false` | Preferensi tetap aktif (belum terhubung ke service). |

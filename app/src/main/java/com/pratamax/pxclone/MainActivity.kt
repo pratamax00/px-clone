@@ -12,7 +12,6 @@ import com.pratamax.pxclone.core.storage.PxStore
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.ui.PxCloneApp
-import com.pratamax.pxclone.ui.theme.PxCloneTheme
 
 class MainActivity : ComponentActivity() {
 
@@ -33,14 +32,12 @@ class MainActivity : ComponentActivity() {
         val virtualEngine = VirtualContainerEngine(appCtx)
 
         setContent {
-            PxCloneTheme {
-                PxCloneApp(
-                    repository = repository,
-                    store = store,
-                    updater = updater,
-                    virtualEngine = virtualEngine
-                )
-            }
+            PxCloneApp(
+                repository = repository,
+                store = store,
+                updater = updater,
+                virtualEngine = virtualEngine
+            )
         }
     }
 

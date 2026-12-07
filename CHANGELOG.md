@@ -2,6 +2,11 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.7] — 2026-12-07
+- **Pengganti Tema Live (AMOLED, Gelap, Terang, Sistem):** Menambahkan pemilih tema di **Pengaturan Sistem → Tema Tampilan** yang langsung memperbarui seluruh palet UI dan warna status bar/nav bar secara instan tanpa restart.
+- **Pengganti Bahasa Live (`Indonesia`, `English`, `中文`):** Menambahkan modul lokalisasi `Strings.kt` (`LocalPxStrings`) dan dialog pemilih bahasa di **Pengaturan Sistem → Bahasa Aplikasi**.
+- **Sinkronisasi FigCraft:** Menambahkan layar **`12 - Pilih Tema & Bahasa`** beserta pratinjau Light Mode di `design/px-clone.figcraft`.
+
 ## [v0.2.6] — 2026-12-07
 - **GMS Fleksibel Per-Klon:** Tambah switch **Dukungan Google Play (GMS)** saat membuat klon (`BatchCloneDialog`) dan opsi edit GMS per-klon di menu `⋮` (`CloneMenuSheet`), sementara switch di Setelan menjadi **Default GMS untuk Klon Baru**.
 - **Notifikasi Update Floating Gaya MuseBox:** Banner pembaruan kini tampil rapi tepat di bawah header `PX-CLONE` tanpa menutupi judul, lengkap dengan ukuran APK (MB), ring progres melingkar, dan garis progres tipis di tepi bawah.

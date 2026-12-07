@@ -51,6 +51,7 @@ import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.theme.PxColors
+import com.pratamax.pxclone.ui.theme.PxStr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +70,7 @@ fun CloneMenuSheet(
     onUninstall: () -> Unit,
     onMessage: (String) -> Unit
 ) {
+    val s = PxStr.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showRenameDialog by remember { mutableStateOf(false) }
     var showMemoDialog by remember { mutableStateOf(false) }
@@ -80,7 +82,7 @@ fun CloneMenuSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = Color(0xFF121212),
+        containerColor = PxColors.SheetBg,
         contentColor = PxColors.TextPrimary
     ) {
         Column(
@@ -121,14 +123,14 @@ fun CloneMenuSheet(
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        QuickSheetAction("Warna", false, Modifier.weight(1f)) {
+                        QuickSheetAction(s.sheetColor, false, Modifier.weight(1f)) {
                             onMessage("Tag warna klon diperbarui")
                         }
                         QuickSheetAction("Klon +1", true, Modifier.weight(1f)) {
                             onDismiss()
                             onClonePlusOne()
                         }
-                        QuickSheetAction("Ganti Nama", false, Modifier.weight(1f)) {
+                        QuickSheetAction(s.sheetRename, false, Modifier.weight(1f)) {
                             showRenameDialog = true
                         }
                     }
@@ -150,59 +152,58 @@ fun CloneMenuSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Klon Banyak", style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
-                        Text("Buat berapa pun tanpa batas", fontSize = 11.sp, color = PxColors.TextMuted)
+                        Text(s.sheetBatchClone, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                        Text(s.sheetBatchSub, fontSize = 11.sp, color = PxColors.TextMuted)
                     }
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
                 }
             }
 
-            SectionLabel("PENGATURAN APLIKASI")
+            SectionLabel(s.secAppSettings)
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
-                    SheetOptionRow("Pindah Folder", meta.folder.ifBlank { "Tanpa folder" }) { showFolderPicker = true }
+                    SheetOptionRow(s.optMoveFolder, meta.folder.ifBlank { s.noFolder }) { showFolderPicker = true }
                     SheetDivider()
-                    SheetOptionRow("Catatan Akun / Memo", if (meta.memo.isBlank()) "Tulis" else "Lihat") { showMemoDialog = true }
+                    SheetOptionRow(s.optMemo, if (meta.memo.isBlank()) "—" else "✓") { showMemoDialog = true }
                     SheetDivider()
-                    SheetOptionRow("Kunci Sandi (PIN / Biometrik)", if (meta.isLocked) "Aktif" else "Mati") {
+                    SheetOptionRow(s.optLock, if (meta.isLocked) s.active else s.off) {
                         onUpdateMeta(meta.copy(isLocked = !meta.isLocked))
-                        onMessage(if (!meta.isLocked) "Kunci klon diaktifkan" else "Kunci klon dimatikan")
+                        onMessage(if (!meta.isLocked) s.active else s.off)
                     }
                     SheetDivider()
-                    SheetOptionRow("Sembunyikan ke Brankas Rahasia", if (meta.isHiddenInVault) "Tersembunyi" else "") {
+                    SheetOptionRow(s.optVault, if (meta.isHiddenInVault) s.active else "") {
                         onUpdateMeta(meta.copy(isHiddenInVault = !meta.isHiddenInVault))
-                        onMessage("Dipindahkan ke Brankas Rahasia")
                         onDismiss()
                     }
                     SheetDivider()
-                    SheetOptionRow("Perbarui Klon (Re-Clone)", "") {
-                        onMessage("Re-clone tanpa hapus login tersedia di Fase 3B")
+                    SheetOptionRow(s.optReclone, "") {
+                        onMessage("Re-clone segera hadir")
                     }
                 }
             }
 
-            SectionLabel("KINERJA & RESET")
+            SectionLabel(s.secPerfReset)
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
                     SheetOptionRow(
-                        title = "Layanan Google Play (GMS)",
+                        title = s.optGms,
                         trailing = when {
-                            !gmsSupported -> "Tidak tersedia"
-                            isGmsBusy -> "Memproses..."
-                            app.hasGms -> "Aktif"
-                            else -> "Mati"
+                            !gmsSupported -> "—"
+                            isGmsBusy -> "..."
+                            app.hasGms -> s.active
+                            else -> s.off
                         }
                     ) {
                         if (!gmsSupported) {
-                            onMessage("Perangkat tidak memiliki paket GMS yang didukung")
+                            onMessage("GMS unavailable")
                         } else if (!isGmsBusy) {
                             onToggleCloneGms(!app.hasGms)
                         }
                     }
                     SheetDivider()
                     SheetOptionRow(
-                        title = "ID Perangkat",
-                        trailing = meta.deviceIdentity?.model?.substringBefore(" (") ?: "Acak / Default"
+                        title = s.optDeviceId,
+                        trailing = meta.deviceIdentity?.model?.substringBefore(" (") ?: "Default"
                     ) {
                         if (meta.deviceIdentity == null) {
                             onUpdateMeta(meta.copy(deviceIdentity = VirtualDeviceIdentity.random()))
@@ -210,12 +211,12 @@ fun CloneMenuSheet(
                         showDeviceIdDialog = true
                     }
                     SheetDivider()
-                    SheetOptionRow("Hentikan Paksa Klon Ini", if (app.isRunning) "Berjalan" else "") {
+                    SheetOptionRow(s.optForceStop, if (app.isRunning) s.running else "") {
                         onDismiss()
                         onStopClone()
                     }
                     SheetDivider()
-                    SheetOptionRow("Hapus Klon", "", textColor = PxColors.Destructive) {
+                    SheetOptionRow(s.optDeleteClone, "", textColor = PxColors.Destructive) {
                         onDismiss()
                         onUninstall()
                     }
@@ -328,20 +329,20 @@ private fun VirtualDeviceIdentityDialog(
                 Surface(
                     color = PxColors.SurfaceElevated,
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Color(0xFF262626)),
+                    border = BorderStroke(1.dp, PxColors.Border),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
                         DeviceIdRow("Model HP", identity.model, mono = false)
-                        HorizontalDivider(color = Color(0xFF262626))
+                        HorizontalDivider(color = PxColors.Divider)
                         DeviceIdRow("Brand", identity.brand, mono = false)
-                        HorizontalDivider(color = Color(0xFF262626))
+                        HorizontalDivider(color = PxColors.Divider)
                         DeviceIdRow("Android ID", identity.androidId, mono = true)
-                        HorizontalDivider(color = Color(0xFF262626))
+                        HorizontalDivider(color = PxColors.Divider)
                         DeviceIdRow("IMEI", identity.imei, mono = true)
-                        HorizontalDivider(color = Color(0xFF262626))
+                        HorizontalDivider(color = PxColors.Divider)
                         DeviceIdRow("MAC Address", identity.macAddress, mono = true)
-                        HorizontalDivider(color = Color(0xFF262626))
+                        HorizontalDivider(color = PxColors.Divider)
                         DeviceIdRow("Build ID", identity.buildId, mono = true)
                     }
                 }
@@ -352,13 +353,14 @@ private fun VirtualDeviceIdentityDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val s = PxStr.current
                     Button(
                         onClick = onDismiss,
                         modifier = Modifier.weight(0.9f).height(44.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF242424))
+                        colors = ButtonDefaults.buttonColors(containerColor = PxColors.SurfaceElevated)
                     ) {
-                        Text("Tutup", color = PxColors.TextPrimary, fontWeight = FontWeight.Medium)
+                        Text(s.close, color = PxColors.TextPrimary, fontWeight = FontWeight.Medium)
                     }
                     Button(
                         onClick = onRandomize,
@@ -375,7 +377,7 @@ private fun VirtualDeviceIdentityDialog(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Acak ID Baru", fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        Text(s.randomizeIdBtn, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
             }
@@ -426,7 +428,7 @@ private fun QuickSheetAction(
             .height(36.dp)
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick),
-        color = if (primary) PxColors.Primary else Color(0xFF262626),
+        color = if (primary) PxColors.Primary else PxColors.BadgeIdleBg,
         shape = RoundedCornerShape(10.dp)
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -464,7 +466,7 @@ private fun SheetOptionRow(
 
 @Composable
 private fun SheetDivider() {
-    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = Color(0xFF262626))
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = PxColors.Divider)
 }
 
 @Composable

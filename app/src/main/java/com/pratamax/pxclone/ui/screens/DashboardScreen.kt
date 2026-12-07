@@ -89,6 +89,7 @@ import com.pratamax.pxclone.ui.components.CircleIconAction
 import com.pratamax.pxclone.ui.components.SkeletonGridPlaceholder
 import com.pratamax.pxclone.ui.components.SmallPillTag
 import com.pratamax.pxclone.ui.theme.PxColors
+import com.pratamax.pxclone.ui.theme.PxStr
 
 @Composable
 fun DashboardScreen(
@@ -116,6 +117,7 @@ fun DashboardScreen(
     onInstallFloatingUpdate: (ReleaseInfo) -> Unit = {},
     onDismissFloatingUpdate: () -> Unit = {}
 ) {
+    val s = PxStr.current
     val runningCount = remember(clones) { clones.count { it.isRunning } }
     var isListView by remember { mutableStateOf(false) }
 
@@ -151,8 +153,8 @@ fun DashboardScreen(
                                 .background(if (runningCount > 0) PxColors.RunningGreen else PxColors.TextMuted)
                         )
                         Text(
-                            text = "${clones.size} klon • $runningCount berjalan" +
-                                if (folders.isNotEmpty()) " • ${folders.size} folder" else "",
+                            text = "${clones.size} ${s.clonesWord} • $runningCount ${s.runningWord}" +
+                                if (folders.isNotEmpty()) " • ${folders.size} ${s.foldersWord}" else "",
                             style = MaterialTheme.typography.bodyMedium,
                             color = PxColors.TextSecondary
                         )
@@ -205,7 +207,7 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    placeholder = { Text("Cari aplikasi klon...", color = PxColors.TextMuted) },
+                    placeholder = { Text(s.searchClonePlaceholder, color = PxColors.TextMuted) },
                     leadingIcon = {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = PxColors.TextMuted)
                     },
@@ -253,7 +255,7 @@ fun DashboardScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                SmallPillTag("Semua", active = selectedFolder == null) { onSelectFolder(null) }
+                SmallPillTag(s.all, active = selectedFolder == null) { onSelectFolder(null) }
                 folders.take(3).forEach { folder ->
                     SmallPillTag(folder, active = selectedFolder == folder) {
                         onSelectFolder(if (selectedFolder == folder) null else folder)
@@ -275,13 +277,13 @@ fun DashboardScreen(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
-                            text = if (selectedFolder != null) "Folder \"$selectedFolder\" kosong" else "Belum ada aplikasi klon",
+                            text = if (selectedFolder != null) "${s.emptyFolderPrefix} \"$selectedFolder\"" else s.emptyClonesTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = PxColors.TextPrimary
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Tekan tombol + di bawah untuk menggandakan aplikasi tanpa batas.",
+                            text = s.emptyClonesSub,
                             style = MaterialTheme.typography.bodyMedium,
                             color = PxColors.TextMuted,
                             textAlign = TextAlign.Center
@@ -300,9 +302,9 @@ fun DashboardScreen(
                         val meta = cloneMetaMap[app.instanceKey]
                         val name = meta?.customName?.ifBlank { app.label } ?: app.label
                         val sub = when {
-                            app.isRunning -> "Berjalan"
+                            app.isRunning -> s.running
                             !meta?.folder.isNullOrBlank() -> meta!!.folder
-                            else -> "Siap"
+                            else -> s.ready
                         }
                         CloneListRowItem(
                             cloneNumber = app.cloneNumber,
@@ -328,9 +330,9 @@ fun DashboardScreen(
                     items(items = clones, key = { it.instanceKey }) { app ->
                         val meta = cloneMetaMap[app.instanceKey]
                         val sub = when {
-                            app.isRunning -> "Berjalan"
+                            app.isRunning -> s.running
                             !meta?.folder.isNullOrBlank() -> meta!!.folder
-                            else -> "Siap"
+                            else -> s.ready
                         }
                         CloneGridTile(
                             cloneNumber = app.cloneNumber,
@@ -353,10 +355,10 @@ fun DashboardScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth(),
-            color = Color(0xFF0A0A0A)
+            color = PxColors.NavBarBg
         ) {
             Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
-                HorizontalDivider(thickness = 1.dp, color = Color(0xFF1F1F1F))
+                HorizontalDivider(thickness = 1.dp, color = PxColors.Divider)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -392,7 +394,7 @@ fun DashboardScreen(
                         }
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = if (runningCount > 0) "Hentikan ($runningCount)" else "Hentikan",
+                            text = if (runningCount > 0) "${s.navStop} ($runningCount)" else s.navStop,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PxColors.TextSecondary
@@ -434,7 +436,7 @@ fun DashboardScreen(
                         )
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
-                            text = "Setelan",
+                            text = s.navSettings,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = PxColors.TextSecondary
@@ -491,7 +493,7 @@ private fun CloneGridTile(
             ),
         color = PxColors.Surface,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else Color(0xFF222222))
+        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else PxColors.Border)
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(8.dp)) {
             Box(
@@ -499,13 +501,13 @@ private fun CloneGridTile(
                     .height(20.dp)
                     .align(Alignment.TopStart)
                     .clip(RoundedCornerShape(6.dp))
-                    .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
+                    .background(if (isRunning) PxColors.RunningGreen else PxColors.BadgeIdleBg)
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = "#$cloneNumber",
-                    color = if (isRunning) Color.Black else Color(0xFFD4D4D4),
+                    color = if (isRunning) Color.Black else PxColors.BadgeIdleFg,
                     fontSize = 10.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -597,7 +599,7 @@ private fun CloneListRowItem(
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
         color = PxColors.Surface,
         shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else Color(0xFF222222))
+        border = BorderStroke(1.dp, if (isRunning) PxColors.RunningBorder else PxColors.Border)
     ) {
         Row(
             modifier = Modifier
@@ -644,14 +646,14 @@ private fun CloneListRowItem(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(5.dp))
-                            .background(if (isRunning) PxColors.RunningGreen else Color(0xFF242424))
+                            .background(if (isRunning) PxColors.RunningGreen else PxColors.BadgeIdleBg)
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text(
                             text = "#$cloneNumber",
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isRunning) Color.Black else Color(0xFFD4D4D4)
+                            color = if (isRunning) Color.Black else PxColors.BadgeIdleFg
                         )
                     }
                 }
@@ -685,12 +687,13 @@ private fun CloneListRowItem(
 
             Spacer(modifier = Modifier.width(8.dp))
 
+            val s = PxStr.current
             Surface(
                 modifier = Modifier
                     .height(30.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onClick),
-                color = if (isRunning) Color(0xFF242424) else PxColors.Primary,
+                color = if (isRunning) PxColors.BadgeIdleBg else PxColors.Primary,
                 shape = RoundedCornerShape(8.dp)
             ) {
                 Box(
@@ -698,7 +701,7 @@ private fun CloneListRowItem(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Buka",
+                        text = s.open,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (isRunning) PxColors.TextPrimary else PxColors.OnPrimary
@@ -742,11 +745,12 @@ private fun FloatingUpdateBanner(
         }
     }
 
+    val s = PxStr.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        color = Color(0xFF141414),
+        color = PxColors.Surface,
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+        border = BorderStroke(1.dp, PxColors.Border)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
@@ -764,7 +768,7 @@ private fun FloatingUpdateBanner(
                             progress = { progress.coerceIn(0.05f, 1f) },
                             modifier = Modifier.size(40.dp),
                             color = PxColors.Primary,
-                            trackColor = Color(0xFF2A2A2A),
+                            trackColor = PxColors.Border,
                             strokeWidth = 2.5.dp
                         )
                     } else {
@@ -772,7 +776,7 @@ private fun FloatingUpdateBanner(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF1F1F1F)),
+                                .background(PxColors.SurfaceElevated),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -797,7 +801,7 @@ private fun FloatingUpdateBanner(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (isDownloading) "Mengunduh pembaruan..." else "Pembaruan tersedia",
+                        text = if (isDownloading) s.downloadingUpdate else s.updateAvailable,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = PxColors.TextPrimary,
@@ -834,7 +838,7 @@ private fun FloatingUpdateBanner(
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = "Perbarui",
+                                text = s.updateNowBtn,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = PxColors.OnPrimary
@@ -851,14 +855,14 @@ private fun FloatingUpdateBanner(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
-                            contentDescription = "Tutup",
+                            contentDescription = s.close,
                             tint = PxColors.TextMuted,
                             modifier = Modifier.size(16.dp)
                         )
                     }
                 } else {
                     Surface(
-                        color = Color(0xFF242424),
+                        color = PxColors.SurfaceElevated,
                         shape = RoundedCornerShape(999.dp)
                     ) {
                         Text(
@@ -879,7 +883,7 @@ private fun FloatingUpdateBanner(
                         .fillMaxWidth()
                         .height(2.5.dp),
                     color = PxColors.Primary,
-                    trackColor = Color(0xFF222222)
+                    trackColor = PxColors.Divider
                 )
             }
         }
@@ -921,15 +925,16 @@ fun CloneQuickActionDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
-                        QuickMenuRow("Buka Aplikasi", PxColors.TextPrimary) { onDismiss(); onLaunch() }
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
-                        QuickMenuRow("Hentikan Paksa", if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted) {
+                        val s = PxStr.current
+                        QuickMenuRow(s.quickOpenApp, PxColors.TextPrimary) { onDismiss(); onLaunch() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
+                        QuickMenuRow(s.quickForceStop, if (app.isRunning) PxColors.TextPrimary else PxColors.TextMuted) {
                             onDismiss(); onStop()
                         }
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
-                        QuickMenuRow("Klon +1", PxColors.TextPrimary) { onDismiss(); onClonePlusOne() }
-                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = Color(0xFF2A2A2A))
-                        QuickMenuRow("Hapus Klon", PxColors.Destructive) { onDismiss(); onDelete() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
+                        QuickMenuRow(s.quickClonePlusOne, PxColors.TextPrimary) { onDismiss(); onClonePlusOne() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
+                        QuickMenuRow(s.quickDeleteClone, PxColors.Destructive) { onDismiss(); onDelete() }
                     }
                 }
             }

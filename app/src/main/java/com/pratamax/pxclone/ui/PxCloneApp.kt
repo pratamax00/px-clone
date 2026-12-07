@@ -72,6 +72,7 @@ import com.pratamax.pxclone.ui.screens.CloneQuickActionDialog
 import com.pratamax.pxclone.ui.screens.CreateFolderDialog
 import com.pratamax.pxclone.ui.screens.DashboardScreen
 import com.pratamax.pxclone.ui.screens.SettingsScreen
+import com.pratamax.pxclone.ui.theme.PxCloneTheme
 import com.pratamax.pxclone.ui.theme.PxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -302,6 +303,10 @@ fun PxCloneApp(
         }
     }
 
+    PxCloneTheme(
+        themeMode = snapshot.settings.themeMode,
+        languageCode = snapshot.settings.language
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -634,5 +639,6 @@ fun PxCloneApp(
                 showToast("Folder \"$name\" dibuat")
             }
         )
+    }
     }
 }

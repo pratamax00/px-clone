@@ -53,9 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pratamax.pxclone.BuildConfig
 import com.pratamax.pxclone.ui.theme.PxColors
+import com.pratamax.pxclone.ui.theme.PxStr
 
 @Composable
 fun PxSplashScreen() {
+    val s = PxStr.current
     val infiniteTransition = rememberInfiniteTransition(label = "splash_pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 0.97f,
@@ -151,7 +153,7 @@ fun PxSplashScreen() {
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "Manajer klon aplikasi ringan",
+                text = s.splashSubtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = PxColors.TextMuted
             )
@@ -174,7 +176,7 @@ fun PxSplashScreen() {
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Memuat daftar klon...",
+                text = s.splashLoading,
                 style = MaterialTheme.typography.labelMedium,
                 color = PxColors.TextMuted
             )
@@ -182,7 +184,7 @@ fun PxSplashScreen() {
             Text(
                 text = "v${BuildConfig.VERSION_NAME}",
                 fontSize = 11.sp,
-                color = Color(0xFF525252)
+                color = PxColors.TextMuted
             )
         }
     }

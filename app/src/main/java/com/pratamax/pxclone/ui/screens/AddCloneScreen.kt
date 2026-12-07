@@ -66,6 +66,7 @@ import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.components.SegmentedTabItem
 import com.pratamax.pxclone.ui.components.SkeletonAppListPlaceholder
 import com.pratamax.pxclone.ui.theme.PxColors
+import com.pratamax.pxclone.ui.theme.PxStr
 
 enum class AddAppFilter {
     USER,
@@ -89,6 +90,7 @@ fun AddCloneScreen(
     onPickApkFile: () -> Unit,
     onCloneClick: (InstalledAppItem) -> Unit
 ) {
+    val s = PxStr.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -106,12 +108,12 @@ fun AddCloneScreen(
             }
             Spacer(modifier = Modifier.width(4.dp))
             Column {
-                Text("Tambah Klon Aplikasi", style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
-                Text("$userCount aplikasi siap diklon • Tanpa batas", style = MaterialTheme.typography.labelMedium, color = PxColors.TextMuted)
+                Text(s.addCloneTitle, style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
+                Text("$userCount ${s.addCloneSubSuffix}", style = MaterialTheme.typography.labelMedium, color = PxColors.TextMuted)
             }
         }
 
-        SectionLabel("PASANG MANUAL")
+        SectionLabel(s.secManualInstall)
 
         Surface(
             modifier = Modifier
@@ -136,9 +138,9 @@ fun AddCloneScreen(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Pasang dari Berkas APK", style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
+                    Text(s.installFromApkTitle, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
                     Text(
-                        "Pilih file .apk dari penyimpanan / Download",
+                        s.installFromApkSub,
                         style = MaterialTheme.typography.labelMedium,
                         color = PxColors.TextMuted
                     )
@@ -155,7 +157,7 @@ fun AddCloneScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             shape = RoundedCornerShape(12.dp),
-            placeholder = { Text("Cari nama aplikasi atau paket...", color = PxColors.TextMuted) },
+            placeholder = { Text(s.searchAppPlaceholder, color = PxColors.TextMuted) },
             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = PxColors.TextMuted) },
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = PxColors.Surface,
@@ -178,19 +180,19 @@ fun AddCloneScreen(
                 modifier = Modifier.fillMaxWidth().padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                SegmentedTabItem("Utama ($userCount)", filter == AddAppFilter.USER, Modifier.weight(1f)) {
+                SegmentedTabItem("${s.tabUser} ($userCount)", filter == AddAppFilter.USER, Modifier.weight(1f)) {
                     onFilterChange(AddAppFilter.USER)
                 }
-                SegmentedTabItem("Sistem ($systemCount)", filter == AddAppFilter.SYSTEM, Modifier.weight(1f)) {
+                SegmentedTabItem("${s.tabSystem} ($systemCount)", filter == AddAppFilter.SYSTEM, Modifier.weight(1f)) {
                     onFilterChange(AddAppFilter.SYSTEM)
                 }
-                SegmentedTabItem("Semua ($allCount)", filter == AddAppFilter.ALL, Modifier.weight(1f)) {
+                SegmentedTabItem("${s.tabAll} ($allCount)", filter == AddAppFilter.ALL, Modifier.weight(1f)) {
                     onFilterChange(AddAppFilter.ALL)
                 }
             }
         }
 
-        SectionLabel("APLIKASI TERINSTALL")
+        SectionLabel(s.secInstalledApps)
 
         Surface(
             color = PxColors.Surface,
@@ -215,7 +217,7 @@ fun AddCloneScreen(
                             HorizontalDivider(
                                 modifier = Modifier.padding(horizontal = 14.dp),
                                 thickness = 1.dp,
-                                color = Color(0xFF222222)
+                                color = PxColors.Divider
                             )
                         }
                     }
@@ -292,7 +294,7 @@ private fun InstallableAppRow(
                 contentColor = PxColors.OnPrimary
             )
         ) {
-            Text("+ Klon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(PxStr.current.btnAddClone, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -320,10 +322,11 @@ fun BatchCloneDialog(
             shape = RoundedCornerShape(20.dp),
             border = BorderStroke(1.dp, PxColors.Border)
         ) {
+            val s = PxStr.current
             Column(modifier = Modifier.padding(20.dp)) {
-                Text("Duplikasi Aplikasi", style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
+                Text(s.batchTitle, style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
-                Text("Masukkan jumlah salinan (tanpa batas)", style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
+                Text(s.batchSub, style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -424,13 +427,13 @@ fun BatchCloneDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Dukungan Google Play (GMS)",
+                                    text = s.gmsOptionTitle,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     color = PxColors.TextPrimary
                                 )
                                 Text(
-                                    text = "Aktifkan jika butuh Login Google (bisa diubah nanti)",
+                                    text = s.gmsOptionSub,
                                     fontSize = 11.sp,
                                     color = PxColors.TextMuted
                                 )
@@ -459,7 +462,7 @@ fun BatchCloneDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Batal", color = PxColors.TextSecondary)
+                        Text(s.cancel, color = PxColors.TextSecondary)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -470,7 +473,7 @@ fun BatchCloneDialog(
                             contentColor = PxColors.OnPrimary
                         )
                     ) {
-                        Text("Gandakan ($count Klon)", fontWeight = FontWeight.SemiBold)
+                        Text("${s.batchConfirmPrefix} ($count)", fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
