@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.3.1] — 2026-12-07
+- **Logo Se-Seri PX-Player (`PX` + `CLONE`):** Memperbarui ikon launcher (`ic_launcher_foreground.xml`), Splash Screen (`PxCommonUi.kt`), dan FigCraft menjadi monogram `PX` geometris dengan wordmark `C L O N E` di bawahnya, seragam dengan identitas visual PX-Player.
+
 ## [v0.3.0] — 2026-12-07
 - **Dashboard Instan Tanpa Nunggu Scan Aplikasi HP:** Memisahkan `isLoadingClones` dan `isLoadingHostApps` di `PxCloneApp.kt` sehingga daftar klon di Dashboard tampil seketika tanpa menunggu pemindaian seluruh aplikasi sistem HP selesai.
 - **Spoof ID Perangkat Nyata (`DeviceSpoofer.kt`):** Profil `VirtualDeviceIdentity` kini disuntikkan otomatis ke `android.os.Build` (`MODEL`, `BRAND`, `MANUFACTURER`, `DEVICE`, `PRODUCT`, `ID`, `DISPLAY`, `FINGERPRINT`) saat proses klon dimulai via `AppLifecycleCallback` di `PxCloneApplication.kt`.

@@ -83,7 +83,7 @@ fun PxSplashScreen() {
         ) {
             Box(
                 modifier = Modifier
-                    .size(86.dp)
+                    .size(92.dp)
                     .graphicsLayer {
                         scaleX = pulseScale
                         scaleY = pulseScale
@@ -93,55 +93,68 @@ fun PxSplashScreen() {
                     .border(1.dp, Color(0xFF262626), RoundedCornerShape(22.dp)),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(62.dp)) {
-                    val sx = size.width / 64f
-                    val sy = size.height / 64f
-                    fun px(x: Float) = (x - 22f) * sx
-                    fun py(y: Float) = (y - 22f) * sy
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Canvas(modifier = Modifier.size(width = 56.dp, height = 40.dp)) {
+                        val sx = size.width / 62f
+                        val sy = size.height / 44f
+                        fun px(x: Float) = (x - 23f) * sx
+                        fun py(y: Float) = (y - 32f) * sy
 
-                    val pPath = Path().apply {
-                        fillType = PathFillType.EvenOdd
-                        moveTo(px(24f), py(33f))
-                        lineTo(px(44f), py(33f))
-                        cubicTo(px(51.5f), py(33f), px(55f), py(37.5f), px(55f), py(44.5f))
-                        cubicTo(px(55f), py(51.5f), px(51.5f), py(56f), px(44f), py(56f))
-                        lineTo(px(33f), py(56f))
-                        lineTo(px(33f), py(75f))
-                        lineTo(px(24f), py(75f))
-                        close()
+                        val pPath = Path().apply {
+                            fillType = PathFillType.EvenOdd
+                            moveTo(px(24f), py(33f))
+                            lineTo(px(44f), py(33f))
+                            cubicTo(px(51.5f), py(33f), px(55f), py(37.5f), px(55f), py(44.5f))
+                            cubicTo(px(55f), py(51.5f), px(51.5f), py(56f), px(44f), py(56f))
+                            lineTo(px(33f), py(56f))
+                            lineTo(px(33f), py(75f))
+                            lineTo(px(24f), py(75f))
+                            close()
 
-                        moveTo(px(33f), py(40.5f))
-                        lineTo(px(42.5f), py(40.5f))
-                        cubicTo(px(45.5f), py(40.5f), px(46.8f), py(42f), px(46.8f), py(44.5f))
-                        cubicTo(px(46.8f), py(47f), px(45.5f), py(48.5f), px(42.5f), py(48.5f))
-                        lineTo(px(33f), py(48.5f))
-                        close()
+                            moveTo(px(33f), py(40.5f))
+                            lineTo(px(42.5f), py(40.5f))
+                            cubicTo(px(45.5f), py(40.5f), px(46.8f), py(42f), px(46.8f), py(44.5f))
+                            cubicTo(px(46.8f), py(47f), px(45.5f), py(48.5f), px(42.5f), py(48.5f))
+                            lineTo(px(33f), py(48.5f))
+                            close()
+                        }
+                        val xMain = Path().apply {
+                            moveTo(px(55f), py(33f))
+                            lineTo(px(64.5f), py(33f))
+                            lineTo(px(84f), py(75f))
+                            lineTo(px(74.5f), py(75f))
+                            close()
+                        }
+                        val xTopWing = Path().apply {
+                            moveTo(px(74.5f), py(33f))
+                            lineTo(px(84f), py(33f))
+                            lineTo(px(75.8f), py(50.6f))
+                            lineTo(px(71.1f), py(40.3f))
+                            close()
+                        }
+                        val xBotWing = Path().apply {
+                            moveTo(px(63.2f), py(57.4f))
+                            lineTo(px(67.9f), py(67.7f))
+                            lineTo(px(64.5f), py(75f))
+                            lineTo(px(55f), py(75f))
+                            close()
+                        }
+                        drawPath(pPath, color = Color.White)
+                        drawPath(xMain, color = Color.White)
+                        drawPath(xTopWing, color = Color(0xFFD4D4D8))
+                        drawPath(xBotWing, color = Color(0xFFD4D4D8))
                     }
-                    val xMain = Path().apply {
-                        moveTo(px(55f), py(33f))
-                        lineTo(px(64.5f), py(33f))
-                        lineTo(px(84f), py(75f))
-                        lineTo(px(74.5f), py(75f))
-                        close()
-                    }
-                    val xTopWing = Path().apply {
-                        moveTo(px(74.5f), py(33f))
-                        lineTo(px(84f), py(33f))
-                        lineTo(px(75.8f), py(50.6f))
-                        lineTo(px(71.1f), py(40.3f))
-                        close()
-                    }
-                    val xBotWing = Path().apply {
-                        moveTo(px(63.2f), py(57.4f))
-                        lineTo(px(67.9f), py(67.7f))
-                        lineTo(px(64.5f), py(75f))
-                        lineTo(px(55f), py(75f))
-                        close()
-                    }
-                    drawPath(pPath, color = Color.White)
-                    drawPath(xMain, color = Color.White)
-                    drawPath(xTopWing, color = Color(0xFFD4D4D8))
-                    drawPath(xBotWing, color = Color(0xFFD4D4D8))
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "CLONE",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 3.2.sp,
+                        color = Color(0xFFA1A1AA)
+                    )
                 }
             }
 
