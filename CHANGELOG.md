@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.8] — 2026-12-07
+- **Redesign Floating Update Window (Persis Referensi):** Kartu pembaruan kini benar-benar melayang (overlay) tepat di bawah header dengan efek stacked card di tepi bawah, ring progres `46dp` mengelilingi mini logo `PX`, progres `MB / MB` real-time, pill aksi tunggal `Perbarui`, dan chip melayang di pojok kanan bawah (`⌄` expand changelog + `✕` tutup).
+
 ## [v0.2.7] — 2026-12-07
 - **Pengganti Tema Live (AMOLED, Gelap, Terang, Sistem):** Menambahkan pemilih tema di **Pengaturan Sistem → Tema Tampilan** yang langsung memperbarui seluruh palet UI dan warna status bar/nav bar secara instan tanpa restart.
 - **Pengganti Bahasa Live (`Indonesia`, `English`, `中文`):** Menambahkan modul lokalisasi `Strings.kt` (`LocalPxStrings`) dan dialog pemilih bahasa di **Pengaturan Sistem → Bahasa Aplikasi**.

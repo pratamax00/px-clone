@@ -8,6 +8,8 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -43,6 +45,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
@@ -171,26 +175,6 @@ fun DashboardScreen(
                         tint = if (isVaultMode) PxColors.RunningGreen else PxColors.TextSecondary,
                         onClick = onVaultToggle
                     )
-                }
-            }
-
-            // MuseBox-style in-app floating update card right below header
-            AnimatedVisibility(
-                visible = floatingUpdate != null,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut()
-            ) {
-                floatingUpdate?.let { release ->
-                    Column {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        FloatingUpdateBanner(
-                            release = release,
-                            isDownloading = isDownloadingUpdate,
-                            progress = downloadProgress,
-                            onInstallClick = { onInstallFloatingUpdate(release) },
-                            onDismiss = onDismissFloatingUpdate
-                        )
-                    }
                 }
             }
 
@@ -347,6 +331,27 @@ fun DashboardScreen(
                         )
                     }
                 }
+            }
+        }
+
+        // True Floating Overlay Update Window (matching notif float.jpeg)
+        AnimatedVisibility(
+            visible = floatingUpdate != null,
+            enter = fadeIn() + slideInVertically(initialOffsetY = { -it / 2 }),
+            exit = fadeOut() + slideOutVertically(targetOffsetY = { -it / 2 }),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 66.dp, start = 14.dp, end = 14.dp)
+        ) {
+            floatingUpdate?.let { release ->
+                FloatingUpdateBanner(
+                    release = release,
+                    isDownloading = isDownloadingUpdate,
+                    progress = downloadProgress,
+                    onInstallClick = { onInstallFloatingUpdate(release) },
+                    onDismiss = onDismissFloatingUpdate
+                )
             }
         }
 
@@ -737,154 +742,222 @@ private fun FloatingUpdateBanner(
     onInstallClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val sizeMb = remember(release.apkSizeBytes) {
-        if (release.apkSizeBytes > 0L) {
-            String.format("%.1f MB", release.apkSizeBytes / (1024f * 1024f))
-        } else {
-            "APK rilis"
+    val totalMb = remember(release.apkSizeBytes) {
+        if (release.apkSizeBytes > 0L) release.apkSizeBytes / (1024f * 1024f) else 0f
+    }
+    val downloadedMb = totalMb * progress.coerceIn(0f, 1f)
+    val subtitleText = remember(release.tagName, totalMb, isDownloading, downloadedMb) {
+        when {
+            isDownloading && totalMb > 0f ->
+                "PX-Clone ${release.tagName} • ${String.format("%.1f / %.1f MB", downloadedMb, totalMb)}"
+            isDownloading ->
+                "PX-Clone ${release.tagName} • ${(progress * 100).toInt()}%"
+            totalMb > 0f ->
+                "PX-Clone ${release.tagName} • ${String.format("%.1f MB", totalMb)}"
+            else ->
+                "PX-Clone ${release.tagName}"
         }
     }
 
+    var isExpanded by remember { mutableStateOf(false) }
     val s = PxStr.current
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PxColors.Surface,
-        shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, PxColors.Border)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 14.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(42.dp),
-                    contentAlignment = Alignment.Center
+        // Stacked back-card peek layer (gives floating depth like notif float.jpeg)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp)
+                .height(22.dp)
+                .align(Alignment.BottomCenter),
+            color = PxColors.SurfaceElevated,
+            shape = RoundedCornerShape(bottomStart = 18.dp, bottomEnd = 18.dp),
+            border = BorderStroke(1.dp, PxColors.Border)
+        ) {}
+
+        // Main Floating Card
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp),
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, PxColors.Border),
+            shadowElevation = 14.dp
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { if (!isDownloading) onInstallClick() }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (isDownloading) {
+                    // Left: 46dp progress ring wrapping mini PX icon
+                    Box(
+                        modifier = Modifier.size(46.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
                         CircularProgressIndicator(
-                            progress = { progress.coerceIn(0.05f, 1f) },
-                            modifier = Modifier.size(40.dp),
-                            color = PxColors.Primary,
+                            progress = { if (isDownloading) progress.coerceIn(0.06f, 1f) else 0.72f },
+                            modifier = Modifier.size(46.dp),
+                            color = if (isDownloading) PxColors.RunningGreen else PxColors.Primary,
                             trackColor = PxColors.Border,
-                            strokeWidth = 2.5.dp
+                            strokeWidth = 2.8.dp
                         )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(PxColors.SurfaceElevated),
-                            contentAlignment = Alignment.Center
+                        Surface(
+                            modifier = Modifier.size(30.dp),
+                            color = if (PxColors.IsDark) Color.Black else PxColors.Primary,
+                            shape = RoundedCornerShape(9.dp),
+                            border = BorderStroke(1.dp, PxColors.Border)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = null,
-                                tint = PxColors.Primary,
-                                modifier = Modifier.size(20.dp)
-                            )
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "PX",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (PxColors.IsDark) Color.White else PxColors.OnPrimary
+                                )
+                            }
                         }
                     }
-                    if (isDownloading) {
-                        Icon(
-                            imageVector = Icons.Rounded.SystemUpdate,
-                            contentDescription = null,
-                            tint = PxColors.TextPrimary,
-                            modifier = Modifier.size(16.dp)
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    // Center: Title + live MB/size subtitle
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isDownloading) s.downloadingUpdate else s.updateAvailable,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Text(
+                            text = subtitleText,
+                            fontSize = 12.sp,
+                            color = PxColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
 
-                Spacer(modifier = Modifier.width(12.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = if (isDownloading) s.downloadingUpdate else s.updateAvailable,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = PxColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = if (isDownloading) {
-                            "PX-Clone ${release.tagName} • ${(progress * 100).toInt()}%"
-                        } else {
-                            "PX-Clone ${release.tagName} • $sizeMb"
-                        },
-                        fontSize = 12.sp,
-                        color = PxColors.TextSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(10.dp))
-
-                if (!isDownloading) {
+                    // Right: Single clean pill badge (Perbarui / %)
                     Surface(
                         modifier = Modifier
                             .height(32.dp)
                             .clip(RoundedCornerShape(999.dp))
-                            .clickable(onClick = onInstallClick),
-                        color = PxColors.Primary,
-                        shape = RoundedCornerShape(999.dp)
+                            .clickable(enabled = !isDownloading, onClick = onInstallClick),
+                        color = if (isDownloading) PxColors.SurfaceElevated else PxColors.Primary,
+                        shape = RoundedCornerShape(999.dp),
+                        border = if (isDownloading) BorderStroke(1.dp, PxColors.Border) else null
                     ) {
                         Box(
                             modifier = Modifier.padding(horizontal = 14.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                text = s.updateNowBtn,
+                                text = if (isDownloading) "${(progress * 100).toInt()}%" else s.updateNowBtn,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = PxColors.OnPrimary
+                                fontWeight = FontWeight.Bold,
+                                color = if (isDownloading) PxColors.RunningGreen else PxColors.OnPrimary
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.width(4.dp))
+                }
+
+                // Expandable release notes when user taps bottom-right floating pill
+                AnimatedVisibility(visible = isExpanded) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 18.dp)
+                    ) {
+                        HorizontalDivider(color = PxColors.Divider)
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = release.changelog,
+                            fontSize = 11.sp,
+                            lineHeight = 16.sp,
+                            color = PxColors.TextSecondary,
+                            maxLines = 5,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (isDownloading) {
+                    LinearProgressIndicator(
+                        progress = { progress.coerceIn(0.02f, 1f) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp),
+                        color = PxColors.RunningGreen,
+                        trackColor = PxColors.Divider
+                    )
+                }
+            }
+        }
+
+        // Bottom-right overlapping floating chip (like "v +1" pill in notif float.jpeg)
+        Surface(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 10.dp),
+            color = PxColors.SurfaceElevated,
+            shape = RoundedCornerShape(999.dp),
+            border = BorderStroke(1.dp, PxColors.Border),
+            shadowElevation = 6.dp
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { isExpanded = !isExpanded }
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = null,
+                        tint = PxColors.TextSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                if (!isDownloading) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .width(1.dp)
+                            .height(12.dp)
+                            .background(PxColors.Border)
+                    )
+                    Box(
+                        modifier = Modifier
                             .clip(CircleShape)
-                            .clickable(onClick = onDismiss),
+                            .clickable(onClick = onDismiss)
+                            .padding(horizontal = 4.dp, vertical = 1.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Close,
                             contentDescription = s.close,
                             tint = PxColors.TextMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                } else {
-                    Surface(
-                        color = PxColors.SurfaceElevated,
-                        shape = RoundedCornerShape(999.dp)
-                    ) {
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = PxColors.TextPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            modifier = Modifier.size(14.dp)
                         )
                     }
                 }
-            }
-
-            if (isDownloading) {
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0.02f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(2.5.dp),
-                    color = PxColors.Primary,
-                    trackColor = PxColors.Divider
-                )
             }
         }
     }
