@@ -36,8 +36,8 @@
     <path
         android:fillColor="#00000000"
         android:pathData="M33,69.5 C32.2,68.4 31.2,68 30,68 C28.2,68 27,69.5 27,71.5 C27,73.5 28.2,75 30,75 C31.2,75 32.2,74.6 33,73.5 M39,68 L39,75 L44.5,75 M54,68 C56,68 57.5,69.5 57.5,71.5 C57.5,73.5 56,75 54,75 C52,75 50.5,73.5 50.5,71.5 C50.5,69.5 52,68 54,68 Z M63.5,75 L63.5,68 L69.5,75 L69.5,68 M81,68 L75.5,68 L75.5,75 L81,75 M75.5,71.5 L80,71.5"
-        android:strokeWidth="1.65"
-        android:strokeColor="#A1A1AA"
+        android:strokeWidth="1.75"
+        android:strokeColor="#D4D4D8"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 </vector>

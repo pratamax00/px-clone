@@ -150,10 +150,10 @@ fun PxSplashScreen() {
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = "CLONE",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 3.2.sp,
-                        color = Color(0xFFA1A1AA)
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 2.6.sp,
+                        color = Color(0xFFD4D4D8)
                     )
                 }
             }

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.3.2] — 2026-12-07
+- **Standarisasi Logo 1:1 PX Product (`PX CLONE` ↔ `PX PLAYER`):** Menyamakan bobot huruf, warna `#D4D4D8`, proporsi 1:1 (`92dp` in-app, `84×84` FigCraft, `108×108` adaptive icon), dan gaya wordmark lintas produk PX.
+
 ## [v0.3.1] — 2026-12-07
 - **Logo Se-Seri PX-Player (`PX` + `CLONE`):** Memperbarui ikon launcher (`ic_launcher_foreground.xml`), Splash Screen (`PxCommonUi.kt`), dan FigCraft menjadi monogram `PX` geometris dengan wordmark `C L O N E` di bawahnya, seragam dengan identitas visual PX-Player.
 
