@@ -12,15 +12,15 @@ android {
         applicationId = "com.pratamax.pxclone"
         minSdk = 24
         targetSdk = 28
-        versionCode = 17
-        versionName = "0.3.2"
+        versionCode = 18
+        versionName = "0.3.3"
 
         vectorDrawables {
             useSupportLibrary = true
         }
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a")
         }
     }
 
@@ -108,7 +108,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-graphics")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
 
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

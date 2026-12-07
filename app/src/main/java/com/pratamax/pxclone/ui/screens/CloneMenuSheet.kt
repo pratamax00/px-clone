@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -57,6 +56,7 @@ import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import com.pratamax.pxclone.data.AppRepository
+import com.pratamax.pxclone.ui.components.PxIcons
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.theme.PxColors
 import com.pratamax.pxclone.ui.theme.PxStr
@@ -180,7 +180,7 @@ fun CloneMenuSheet(
                         Text(s.sheetBatchClone, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
                         Text(s.sheetBatchSub, fontSize = 11.sp, color = PxColors.TextMuted)
                     }
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
+                    Icon(PxIcons.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
                 }
             }
 

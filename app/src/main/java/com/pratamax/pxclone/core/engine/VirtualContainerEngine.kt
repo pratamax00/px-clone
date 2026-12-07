@@ -40,6 +40,7 @@ class VirtualContainerEngine(private val context: Context) {
 
         for (uid in userIds) {
             val apps = runCatching { core.getInstalledApplications(0, uid) }.getOrDefault(emptyList())
+            val gmsActive = runCatching { GmsCore.isInstalledGoogleService(uid) }.getOrDefault(false)
             for (appInfo in apps) {
                 val pkg = appInfo.packageName ?: continue
                 if (GmsCore.isGoogleAppOrService(pkg)) continue
@@ -52,7 +53,6 @@ class VirtualContainerEngine(private val context: Context) {
                 }.getOrElse { pkg }
 
                 val running = isCloneRunning(pkg, uid)
-                val gmsActive = runCatching { GmsCore.isInstalledGoogleService(uid) }.getOrDefault(false)
 
                 result.add(
                     VirtualCloneItem(

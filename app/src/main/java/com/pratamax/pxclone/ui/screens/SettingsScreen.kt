@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,6 +58,7 @@ import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.core.updater.ReleaseInfo
+import com.pratamax.pxclone.ui.components.PxIcons
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.theme.PxColors
 import com.pratamax.pxclone.ui.theme.PxStr
@@ -661,7 +661,7 @@ private fun SettingNavRowItem(
                 Icon(Icons.Rounded.Info, contentDescription = "Info", tint = PxColors.TextMuted, modifier = Modifier.size(18.dp))
             }
         }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
+        Icon(PxIcons.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
     }
 }
 

@@ -7,13 +7,13 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.ConcurrentHashMap
 
 @Immutable
 data class InstalledAppItem(
@@ -31,7 +31,7 @@ data class InstalledAppItem(
 
 class AppRepository(private val context: Context) {
     private val pm: PackageManager = context.packageManager
-    private val iconCache = ConcurrentHashMap<String, ImageBitmap>()
+    private val iconCache = LruCache<String, ImageBitmap>(60)
 
     suspend fun loadInstalledApps(): List<InstalledAppItem> = withContext(Dispatchers.IO) {
         val packages = pm.getInstalledPackages(0)
@@ -69,10 +69,12 @@ class AppRepository(private val context: Context) {
     }
 
     suspend fun loadAppIcon(packageName: String): ImageBitmap? = withContext(Dispatchers.IO) {
-        iconCache[packageName]?.let { return@withContext it }
+        synchronized(iconCache) { iconCache.get(packageName) }?.let { return@withContext it }
         runCatching {
             val drawable = pm.getApplicationIcon(packageName)
-            drawable.toImageBitmap(sizePx = 96).also { iconCache[packageName] = it }
+            drawable.toImageBitmap(sizePx = 96).also { bmp ->
+                synchronized(iconCache) { iconCache.put(packageName, bmp) }
+            }
         }.getOrNull()
     }
 

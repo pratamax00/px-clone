@@ -2,6 +2,14 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.3.3] — 2026-12-07
+- **Optimasi Ringan & Pangkas Ukuran APK (~6–7 MB):**
+  - Menghapus `material-icons-extended` dan menggantinya dengan `PxIcons.kt` (ikon vektor inline super ringan).
+  - **Lazy Load Daftar Aplikasi HP:** Pemindaian ratusan aplikasi HP kini baru berjalan saat tombol `+` ditekan (hemat CPU, baterai, & RAM saat membuka Dashboard).
+  - **`LruCache(60)` untuk Ikon (`AppRepository.kt`):** Membatasi cache bitmap ikon agar pemakaian RAM selalu stabil.
+  - **Cache Status GMS per `userId` (`VirtualContainerEngine.kt`):** Mengurangi panggilan IPC berulang saat memuat daftar klon.
+  - **Fokus ABI 64-bit (`arm64-v8a`):** Memangkas library native 32-bit lama agar APK makin ramping untuk perangkat Android modern.
+
 ## [v0.3.2] — 2026-12-07
 - **Standarisasi Logo 1:1 PX Product (`PX CLONE` ↔ `PX PLAYER`):** Menyamakan bobot huruf, warna `#D4D4D8`, proporsi 1:1 (`92dp` in-app, `84×84` FigCraft, `108×108` adaptive icon), dan gaya wordmark lintas produk PX.
 

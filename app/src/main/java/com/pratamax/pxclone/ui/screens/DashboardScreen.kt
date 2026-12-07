@@ -42,19 +42,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.StopCircle
-import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -91,6 +83,7 @@ import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.updater.ReleaseInfo
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.ui.components.CircleIconAction
+import com.pratamax.pxclone.ui.components.PxIcons
 import com.pratamax.pxclone.ui.components.SkeletonGridPlaceholder
 import com.pratamax.pxclone.ui.components.SmallPillTag
 import com.pratamax.pxclone.ui.theme.PxColors
@@ -168,7 +161,7 @@ fun DashboardScreen(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CircleIconAction(
-                        icon = if (isListView) Icons.Rounded.GridView else Icons.Rounded.ViewAgenda,
+                        icon = if (isListView) PxIcons.GridView else PxIcons.ViewAgenda,
                         tint = PxColors.TextPrimary
                     ) { isListView = !isListView }
                     CircleIconAction(
@@ -244,7 +237,7 @@ fun DashboardScreen(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Rounded.CreateNewFolder,
+                            imageVector = PxIcons.CreateNewFolder,
                             contentDescription = "Buat Folder",
                             tint = PxColors.TextPrimary,
                             modifier = Modifier.size(20.dp)
@@ -382,8 +375,8 @@ fun DashboardScreen(
                     ) {
                         Box {
                             Icon(
-                                imageVector = Icons.Rounded.StopCircle,
-                                contentDescription = "Hentikan",
+                                imageVector = PxIcons.StopCircle,
+                                contentDescription = s.navStop,
                                 tint = PxColors.TextPrimary,
                                 modifier = Modifier.size(22.dp)
                             )
@@ -556,7 +549,7 @@ private fun CloneGridTile(
                             .background(PxColors.SurfaceElevated),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
+                        Icon(PxIcons.Apps, contentDescription = null, tint = PxColors.TextMuted)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))

@@ -105,7 +105,8 @@ fun PxCloneApp(
     var snapshot by remember { mutableStateOf(store.load()) }
     var isSplashVisible by remember { mutableStateOf(true) }
     var isLoadingClones by remember { mutableStateOf(true) }
-    var isLoadingHostApps by remember { mutableStateOf(true) }
+    var isLoadingHostApps by remember { mutableStateOf(false) }
+    var hasLoadedHostApps by remember { mutableStateOf(false) }
 
     var dashboardSearch by remember { mutableStateOf("") }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
@@ -255,19 +256,23 @@ fun PxCloneApp(
         }
     }
 
+    fun ensureHostAppsLoaded() {
+        if (hasLoadedHostApps || isLoadingHostApps) return
+        isLoadingHostApps = true
+        scope.launch {
+            hostApps = repository.loadInstalledApps()
+            hasLoadedHostApps = true
+            isLoadingHostApps = false
+            DiagnosticLogger.log("APP", "Terdeteksi ${hostApps.size} aplikasi HP.")
+        }
+    }
+
     LaunchedEffect(Unit) {
         DiagnosticLogger.log("APP", "Memulai PX-Clone Virtual Container...")
         val clonesDeferred = async { virtualEngine.listClones() }
         val gmsDeferred = async { virtualEngine.listGmsComponents() }
 
-        // Load host apps lazily in background so Dashboard appears instantly
-        launch {
-            hostApps = repository.loadInstalledApps()
-            isLoadingHostApps = false
-            DiagnosticLogger.log("APP", "Terdeteksi ${hostApps.size} aplikasi HP.")
-        }
-
-        delay(320L)
+        delay(280L)
         virtualClones = clonesDeferred.await()
         gmsComponents = gmsDeferred.await()
         isLoadingClones = false
@@ -443,7 +448,10 @@ fun PxCloneApp(
                                     )
                                 }
                             },
-                            onAddCloneClick = { route = PxRoute.ADD_CLONE },
+                            onAddCloneClick = {
+                                ensureHostAppsLoaded()
+                                route = PxRoute.ADD_CLONE
+                            },
                             onSettingsClick = { route = PxRoute.SETTINGS },
                             onTileClick = { item -> launchCloneWithLockCheck(item) },
                             onTileLongClick = { item -> selectedCloneForQuickMenu = item },

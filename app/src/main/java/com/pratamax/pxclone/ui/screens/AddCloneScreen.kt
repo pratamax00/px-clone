@@ -23,10 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Apps
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,6 +58,7 @@ import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.AddFilterChip
+import com.pratamax.pxclone.ui.components.PxIcons
 import com.pratamax.pxclone.ui.components.SectionLabel
 import com.pratamax.pxclone.ui.components.SegmentedTabItem
 import com.pratamax.pxclone.ui.components.SkeletonAppListPlaceholder
@@ -134,7 +131,7 @@ fun AddCloneScreen(
                         .background(PxColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.CloudUpload, contentDescription = null, tint = PxColors.TextPrimary, modifier = Modifier.size(20.dp))
+                    Icon(PxIcons.CloudUpload, contentDescription = null, tint = PxColors.TextPrimary, modifier = Modifier.size(20.dp))
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -145,7 +142,7 @@ fun AddCloneScreen(
                         color = PxColors.TextMuted
                     )
                 }
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
+                Icon(PxIcons.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
             }
         }
 
@@ -260,7 +257,7 @@ private fun InstallableAppRow(
                     .background(PxColors.SurfaceElevated),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
+                Icon(PxIcons.Apps, contentDescription = null, tint = PxColors.TextMuted)
             }
         }
 
@@ -374,7 +371,7 @@ fun BatchCloneDialog(
                         modifier = Modifier.size(48.dp)
                     ) {
                         IconButton(onClick = { if (count > 1) countText = (count - 1).toString() }) {
-                            Icon(Icons.Rounded.Remove, contentDescription = "Kurangi", tint = PxColors.TextPrimary)
+                            Icon(PxIcons.Remove, contentDescription = "Kurangi", tint = PxColors.TextPrimary)
                         }
                     }
 
