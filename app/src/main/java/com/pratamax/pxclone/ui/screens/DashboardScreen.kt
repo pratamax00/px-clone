@@ -621,7 +621,7 @@ private fun CloneListRowItem(
                         .background(PxColors.SurfaceElevated),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Apps, contentDescription = null, tint = PxColors.TextMuted)
+                    Icon(PxIcons.Apps, contentDescription = null, tint = PxColors.TextMuted)
                 }
             }
 
