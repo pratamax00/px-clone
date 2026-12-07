@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -407,10 +409,10 @@ fun SettingsScreen(
 
     if (showThemePicker) {
         val options = listOf(
-            Triple("AMOLED", s.themeAmoled, "#000000 OLED Pure Black"),
-            Triple("DARK", s.themeDark, "#0F1115 Modern Dark"),
-            Triple("LIGHT", s.themeLight, "#F8FAFC Clean Light"),
-            Triple("SYSTEM", s.themeSystem, "Auto Dark / Light")
+            PickerOption("AMOLED", s.themeAmoled, "#000000 OLED Pure Black", swatchColor = Color(0xFF000000)),
+            PickerOption("DARK", s.themeDark, "#0F1115 Modern Dark", swatchColor = Color(0xFF181B22)),
+            PickerOption("LIGHT", s.themeLight, "#F8FAFC Clean Light", swatchColor = Color(0xFFF8FAFC)),
+            PickerOption("SYSTEM", s.themeSystem, "Auto Dark / Light", swatchColor = Color(0xFF64748B))
         )
         OptionPickerDialog(
             title = s.themePickerTitle,
@@ -427,9 +429,9 @@ fun SettingsScreen(
 
     if (showLanguagePicker) {
         val options = listOf(
-            Triple("id", "Indonesia", "Bahasa Indonesia"),
-            Triple("en", "English", "English (US)"),
-            Triple("zh", "中文 (简体)", "Simplified Chinese")
+            PickerOption("id", "Indonesia", "Bahasa Indonesia", badgeText = "ID"),
+            PickerOption("en", "English", "English (US)", badgeText = "EN"),
+            PickerOption("zh", "中文 (简体)", "Simplified Chinese", badgeText = "中")
         )
         OptionPickerDialog(
             title = s.langPickerTitle,
@@ -574,13 +576,14 @@ private fun SettingRowItem(
         Spacer(modifier = Modifier.width(12.dp))
         Box(
             modifier = Modifier
-                .width(88.dp)
+                .defaultMinSize(minWidth = 84.dp)
                 .height(30.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(badgeBg),
+                .background(badgeBg)
+                .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = badgeFg)
+            Text(badge, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = badgeFg, maxLines = 1)
         }
     }
 }
@@ -651,10 +654,18 @@ private fun SettingNavRowItem(
     }
 }
 
+private data class PickerOption(
+    val key: String,
+    val label: String,
+    val desc: String,
+    val swatchColor: Color? = null,
+    val badgeText: String? = null
+)
+
 @Composable
 private fun OptionPickerDialog(
     title: String,
-    options: List<Triple<String, String, String>>,
+    options: List<PickerOption>,
     selectedKey: String,
     closeLabel: String,
     onDismiss: () -> Unit,
@@ -663,55 +674,84 @@ private fun OptionPickerDialog(
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = PxColors.Surface,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(22.dp),
             border = BorderStroke(1.dp, PxColors.Border)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    color = PxColors.SurfaceElevated,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column {
-                        options.forEachIndexed { idx, (key, label, desc) ->
-                            if (idx > 0) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(horizontal = 14.dp),
-                                    color = PxColors.Divider
-                                )
-                            }
-                            val selected = key.equals(selectedKey, ignoreCase = true)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = PxColors.TextPrimary)
+                Spacer(modifier = Modifier.height(14.dp))
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                    options.forEach { opt ->
+                        val selected = opt.key.equals(selectedKey, ignoreCase = true)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable { onSelect(opt.key) },
+                            color = if (selected) PxColors.SurfaceElevated else PxColors.Background,
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(
+                                width = if (selected) 1.5.dp else 1.dp,
+                                color = if (selected) PxColors.Primary else PxColors.Border
+                            )
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { onSelect(key) }
                                     .padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                if (opt.swatchColor != null) {
+                                    Surface(
+                                        modifier = Modifier.size(28.dp),
+                                        color = opt.swatchColor,
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, PxColors.Border)
+                                    ) {}
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                } else if (opt.badgeText != null) {
+                                    Surface(
+                                        modifier = Modifier.size(30.dp),
+                                        color = if (selected) PxColors.Primary else PxColors.SurfaceElevated,
+                                        shape = RoundedCornerShape(9.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = opt.badgeText,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (selected) PxColors.OnPrimary else PxColors.TextPrimary
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(12.dp))
+                                }
+
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = label,
+                                        text = opt.label,
                                         fontSize = 14.sp,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = PxColors.TextPrimary
                                     )
-                                    Text(desc, fontSize = 11.sp, color = PxColors.TextMuted)
+                                    Text(opt.desc, fontSize = 11.sp, color = PxColors.TextMuted)
                                 }
-                                if (selected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(PxColors.Primary)
-                                            .padding(horizontal = 8.dp, vertical = 3.dp)
-                                    ) {
-                                        Text(
-                                            text = "✓",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = PxColors.OnPrimary
-                                        )
+
+                                Surface(
+                                    modifier = Modifier.size(22.dp),
+                                    shape = CircleShape,
+                                    color = if (selected) PxColors.Primary else Color.Transparent,
+                                    border = BorderStroke(1.5.dp, if (selected) PxColors.Primary else PxColors.Border)
+                                ) {
+                                    if (selected) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "✓",
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PxColors.OnPrimary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -721,8 +761,8 @@ private fun OptionPickerDialog(
                 Spacer(modifier = Modifier.height(14.dp))
                 Button(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PxColors.SurfaceElevated,
                         contentColor = PxColors.TextPrimary

@@ -52,9 +52,10 @@ class GitHubUpdater(
             val json = JSONObject(body)
             val tag = json.optString("tag_name", "").trim()
             val name = json.optString("name", tag).ifBlank { tag }
-            val notes = json.optString("body", "Pembaruan performa dan perbaikan bug.").ifBlank {
+            val rawNotes = json.optString("body", "Pembaruan performa dan perbaikan bug.").ifBlank {
                 "Pembaruan performa dan perbaikan bug."
             }
+            val notes = summarizeLatestChanges(rawNotes)
 
             var apkUrl: String? = null
             var apkSize = 0L
@@ -148,5 +149,25 @@ class GitHubUpdater(
     private fun extractNumericParts(version: String): List<Int> {
         val clean = version.trim().removePrefix("v").removePrefix("V").substringBefore("-")
         return clean.split(".").mapNotNull { it.toIntOrNull() }
+    }
+
+    private fun summarizeLatestChanges(raw: String): String {
+        val lines = raw.lineSequence()
+            .map { it.trim() }
+            .filter { line ->
+                line.isNotEmpty() &&
+                    !line.startsWith("## ") &&
+                    !line.startsWith("# ") &&
+                    !line.startsWith("**Full Changelog**", ignoreCase = true)
+            }
+            .map { line ->
+                line.replace(Regex("\\s+by\\s+@\\S+\\s+in\\s+https?://\\S+"), "")
+                    .replace(Regex("^[-*]\\s*"), "• ")
+                    .trim()
+            }
+            .filter { it.isNotEmpty() }
+            .take(4)
+            .toList()
+        return if (lines.isEmpty()) "Pembaruan performa dan perbaikan bug." else lines.joinToString("\n")
     }
 }

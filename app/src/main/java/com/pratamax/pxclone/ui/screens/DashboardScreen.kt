@@ -76,6 +76,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -760,7 +761,9 @@ private fun FloatingUpdateBanner(
     }
 
     var isExpanded by remember { mutableStateOf(false) }
+    var showChangelogDialog by remember { mutableStateOf(false) }
     val s = PxStr.current
+    val glowColor = if (PxColors.IsDark) Color(0x40FFFFFF) else Color(0x280F172A)
 
     Box(
         modifier = Modifier
@@ -779,21 +782,29 @@ private fun FloatingUpdateBanner(
             border = BorderStroke(1.dp, PxColors.Border)
         ) {}
 
-        // Main Floating Card
+        // Main Floating Card with subtle outer glow / soft shadow
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 6.dp),
+                .padding(bottom = 6.dp)
+                .shadow(
+                    elevation = 16.dp,
+                    shape = RoundedCornerShape(22.dp),
+                    ambientColor = glowColor,
+                    spotColor = glowColor
+                ),
             color = PxColors.Surface,
             shape = RoundedCornerShape(22.dp),
-            border = BorderStroke(1.dp, PxColors.Border),
-            shadowElevation = 14.dp
+            border = BorderStroke(
+                width = 1.dp,
+                color = if (PxColors.IsDark) Color(0xFF34343A) else PxColors.Border
+            )
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { if (!isDownloading) onInstallClick() }
+                        .clickable { showChangelogDialog = true }
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -956,6 +967,71 @@ private fun FloatingUpdateBanner(
                             tint = PxColors.TextMuted,
                             modifier = Modifier.size(14.dp)
                         )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showChangelogDialog) {
+        Dialog(onDismissRequest = { showChangelogDialog = false }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "${s.updateAvailable} (${release.tagName})",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PxColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = subtitleText,
+                        fontSize = 11.sp,
+                        color = PxColors.TextMuted
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = PxColors.SurfaceElevated,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = release.changelog,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = PxColors.TextSecondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = { showChangelogDialog = false },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.SurfaceElevated,
+                                contentColor = PxColors.TextPrimary
+                            )
+                        ) { Text(s.close, fontWeight = FontWeight.Medium) }
+                        Button(
+                            enabled = !isDownloading,
+                            onClick = {
+                                showChangelogDialog = false
+                                onInstallClick()
+                            },
+                            modifier = Modifier.weight(1.2f),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.Primary,
+                                contentColor = PxColors.OnPrimary
+                            )
+                        ) { Text(s.updateNowBtn, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }

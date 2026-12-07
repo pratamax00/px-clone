@@ -27,7 +27,9 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -313,41 +315,62 @@ private fun rememberSkeletonPulseAlpha(): Float {
 
 @Composable
 fun SkeletonGridPlaceholder(modifier: Modifier = Modifier) {
+    val s = PxStr.current
     val pulseAlpha = rememberSkeletonPulseAlpha()
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        userScrollEnabled = false,
-        modifier = modifier
-    ) {
-        items(6) {
-            Surface(
-                modifier = Modifier.fillMaxWidth().aspectRatio(0.88f),
-                color = PxColors.Surface,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = PxColors.TextSecondary,
+                strokeWidth = 1.8.dp
+            )
+            Text(
+                text = s.splashLoading,
+                fontSize = 12.sp,
+                color = PxColors.TextMuted
+            )
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(3),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            userScrollEnabled = false,
+            modifier = Modifier.weight(1f)
+        ) {
+            items(6) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth().aspectRatio(0.88f),
+                    color = PxColors.Surface,
+                    shape = RoundedCornerShape(16.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(46.dp)
-                            .graphicsLayer { alpha = pulseAlpha }
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(Color(0xFF242424))
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .width(64.dp)
-                            .height(10.dp)
-                            .graphicsLayer { alpha = pulseAlpha }
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(Color(0xFF1F1F1F))
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxSize().padding(12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .graphicsLayer { alpha = pulseAlpha }
+                                .clip(RoundedCornerShape(13.dp))
+                                .background(PxColors.SurfaceElevated)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(
+                            modifier = Modifier
+                                .width(64.dp)
+                                .height(10.dp)
+                                .graphicsLayer { alpha = pulseAlpha }
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(PxColors.BadgeIdleBg)
+                        )
+                    }
                 }
             }
         }
@@ -356,8 +379,28 @@ fun SkeletonGridPlaceholder(modifier: Modifier = Modifier) {
 
 @Composable
 fun SkeletonAppListPlaceholder() {
+    val s = PxStr.current
     val pulseAlpha = rememberSkeletonPulseAlpha()
     Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                color = PxColors.TextSecondary,
+                strokeWidth = 1.8.dp
+            )
+            Text(
+                text = s.splashLoading,
+                fontSize = 12.sp,
+                color = PxColors.TextMuted
+            )
+        }
+        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
         repeat(6) { idx ->
             Row(
                 modifier = Modifier
@@ -370,7 +413,7 @@ fun SkeletonAppListPlaceholder() {
                         .size(40.dp)
                         .graphicsLayer { alpha = pulseAlpha }
                         .clip(RoundedCornerShape(11.dp))
-                        .background(Color(0xFF242424))
+                        .background(PxColors.SurfaceElevated)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -380,7 +423,7 @@ fun SkeletonAppListPlaceholder() {
                             .height(12.dp)
                             .graphicsLayer { alpha = pulseAlpha }
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Color(0xFF262626))
+                            .background(PxColors.BadgeIdleBg)
                     )
                     Spacer(modifier = Modifier.height(7.dp))
                     Box(
@@ -389,7 +432,7 @@ fun SkeletonAppListPlaceholder() {
                             .height(9.dp)
                             .graphicsLayer { alpha = pulseAlpha }
                             .clip(RoundedCornerShape(5.dp))
-                            .background(Color(0xFF1E1E1E))
+                            .background(PxColors.SurfaceElevated)
                     )
                 }
                 Box(
@@ -398,14 +441,14 @@ fun SkeletonAppListPlaceholder() {
                         .height(28.dp)
                         .graphicsLayer { alpha = pulseAlpha }
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF242424))
+                        .background(PxColors.BadgeIdleBg)
                 )
             }
             if (idx < 5) {
                 HorizontalDivider(
                     modifier = Modifier.padding(horizontal = 14.dp),
                     thickness = 1.dp,
-                    color = Color(0xFF222222)
+                    color = PxColors.Divider
                 )
             }
         }

@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -142,7 +143,13 @@ fun PxCloneApp(
     }
 
     fun showToast(msg: String) {
-        scope.launch { snackbarHostState.showSnackbar(msg) }
+        snackbarHostState.currentSnackbarData?.dismiss()
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                message = msg,
+                duration = SnackbarDuration.Short
+            )
+        }
     }
 
     fun refreshVirtualClones() {
@@ -502,6 +509,7 @@ fun PxCloneApp(
             app = latestItem,
             meta = currentMeta,
             folders = snapshot.folders,
+            repository = repository,
             gmsSupported = gmsSupported,
             isGmsBusy = isGmsBusy,
             onDismiss = { selectedCloneForMenu = null },

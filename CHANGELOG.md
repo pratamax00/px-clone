@@ -2,6 +2,13 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.2.9] — 2026-12-07
+- **Ikon Aplikasi Asli di Detail Klon (`⋮`):** Header `CloneMenuSheet` kini menampilkan ikon aplikasi asli dari `AppRepository` (bukan huruf inisial).
+- **Label "Memuat daftar klon..." di Skeleton Loading:** Indikator spinner mini + teks status ditambahkan di atas skeleton Grid & List.
+- **Perapian Pemilih Tema & Bahasa:** Modal pilih tema kini menampilkan swatch warna per tema, modal bahasa menampilkan badge (`ID`/`EN`/`中`), dan kartu opsi berborder rapi.
+- **Outer Glow & Modal Changelog Ringkas:** Floating Update Window kini memiliki outer glow/shadow lembut, dapat diketuk untuk melihat ringkasan perubahan terbaru (maks 4 poin inti tanpa clutter GitHub), berlaku juga di dialog Periksa Pembaruan.
+- **Snackbar Instan Tanpa Antrean Delay:** Notifikasi bawah (pindah Dashboard/Brankas, tekan Hentikan, dll.) langsung menimpa snackbar lama seketika saat ada aksi baru.
+
 ## [v0.2.8] — 2026-12-07
 - **Redesign Floating Update Window (Persis Referensi):** Kartu pembaruan kini benar-benar melayang (overlay) tepat di bawah header dengan efek stacked card di tepi bawah, ring progres `46dp` mengelilingi mini logo `PX`, progres `MB / MB` real-time, pill aksi tunggal `Perbarui`, dan chip melayang di pojok kanan bawah (`⌄` expand changelog + `✕` tutup).
 
