@@ -37,7 +37,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.derivedStateOf
@@ -54,8 +56,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
+import com.pratamax.pxclone.core.engine.ShortcutHelper
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.engine.VirtualContainerEngine
+import com.pratamax.pxclone.core.security.BiometricLockHelper
 import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.storage.PxSnapshot
@@ -101,7 +105,8 @@ fun PxCloneApp(
     var virtualClones by remember { mutableStateOf<List<VirtualCloneItem>>(emptyList()) }
     var snapshot by remember { mutableStateOf(store.load()) }
     var isSplashVisible by remember { mutableStateOf(true) }
-    var isLoadingApps by remember { mutableStateOf(true) }
+    var isLoadingClones by remember { mutableStateOf(true) }
+    var isLoadingHostApps by remember { mutableStateOf(true) }
 
     var dashboardSearch by remember { mutableStateOf("") }
     var selectedFolder by remember { mutableStateOf<String?>(null) }
@@ -253,16 +258,22 @@ fun PxCloneApp(
 
     LaunchedEffect(Unit) {
         DiagnosticLogger.log("APP", "Memulai PX-Clone Virtual Container...")
-        val hostDeferred = async { repository.loadInstalledApps() }
         val clonesDeferred = async { virtualEngine.listClones() }
         val gmsDeferred = async { virtualEngine.listGmsComponents() }
-        delay(420L)
-        isSplashVisible = false
+
+        // Load host apps lazily in background so Dashboard appears instantly
+        launch {
+            hostApps = repository.loadInstalledApps()
+            isLoadingHostApps = false
+            DiagnosticLogger.log("APP", "Terdeteksi ${hostApps.size} aplikasi HP.")
+        }
+
+        delay(320L)
         virtualClones = clonesDeferred.await()
         gmsComponents = gmsDeferred.await()
-        hostApps = hostDeferred.await()
-        isLoadingApps = false
-        DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual & ${hostApps.size} aplikasi HP.")
+        isLoadingClones = false
+        isSplashVisible = false
+        DiagnosticLogger.log("APP", "Terdeteksi ${virtualClones.size} klon virtual.")
 
         // Silent background update check for in-app floating banner
         launch {
@@ -271,6 +282,35 @@ fun PxCloneApp(
                     floatingUpdate = release
                 }
             }
+        }
+    }
+
+    fun launchCloneWithLockCheck(item: VirtualCloneItem) {
+        val meta = snapshot.cloneMeta[item.instanceKey]
+        val displayName = meta?.customName?.ifBlank { item.label } ?: item.label
+        val runLaunch = {
+            val launched = virtualEngine.launchClone(item.packageName, item.userId)
+            if (!launched) {
+                showToast("Gagal menjalankan $displayName")
+            } else {
+                scope.launch {
+                    delay(800L)
+                    refreshVirtualClones()
+                }
+            }
+        }
+
+        val activity = context as? FragmentActivity
+        if (meta?.isLocked == true && activity != null) {
+            BiometricLockHelper.authenticate(
+                activity = activity,
+                title = "Buka $displayName",
+                subtitle = "Verifikasi sidik jari atau PIN untuk membuka klon terkunci",
+                onSuccess = { runLaunch() },
+                onError = { err -> showToast(err) }
+            )
+        } else {
+            runLaunch()
         }
     }
 
@@ -365,14 +405,33 @@ fun PxCloneApp(
                             folders = snapshot.folders,
                             selectedFolder = selectedFolder,
                             onSelectFolder = { selectedFolder = it },
-                            isLoading = isLoadingApps,
+                            isLoading = isLoadingClones,
                             searchQuery = dashboardSearch,
                             onSearchChange = { dashboardSearch = it },
                             repository = repository,
                             onAddFolder = { showCreateFolderDialog = true },
                             onVaultToggle = {
-                                isVaultMode = !isVaultMode
-                                showToast(if (isVaultMode) "Menampilkan Brankas Rahasia" else "Kembali ke Dashboard Utama")
+                                if (isVaultMode) {
+                                    isVaultMode = false
+                                    showToast("Kembali ke Dashboard Utama")
+                                } else {
+                                    val activity = context as? FragmentActivity
+                                    if (activity != null) {
+                                        BiometricLockHelper.authenticate(
+                                            activity = activity,
+                                            title = "Brankas Rahasia",
+                                            subtitle = "Verifikasi sidik jari atau PIN untuk membuka Brankas",
+                                            onSuccess = {
+                                                isVaultMode = true
+                                                showToast("Menampilkan Brankas Rahasia")
+                                            },
+                                            onError = { err -> showToast(err) }
+                                        )
+                                    } else {
+                                        isVaultMode = true
+                                        showToast("Menampilkan Brankas Rahasia")
+                                    }
+                                }
                             },
                             isVaultMode = isVaultMode,
                             onStopActiveClick = {
@@ -387,17 +446,7 @@ fun PxCloneApp(
                             },
                             onAddCloneClick = { route = PxRoute.ADD_CLONE },
                             onSettingsClick = { route = PxRoute.SETTINGS },
-                            onTileClick = { item ->
-                                val launched = virtualEngine.launchClone(item.packageName, item.userId)
-                                if (!launched) {
-                                    showToast("Gagal menjalankan ${item.label}")
-                                } else {
-                                    scope.launch {
-                                        delay(800L)
-                                        refreshVirtualClones()
-                                    }
-                                }
-                            },
+                            onTileClick = { item -> launchCloneWithLockCheck(item) },
                             onTileLongClick = { item -> selectedCloneForQuickMenu = item },
                             onTileMenuClick = { item -> selectedCloneForMenu = item },
                             floatingUpdate = floatingUpdate,
@@ -427,7 +476,7 @@ fun PxCloneApp(
 
                         PxRoute.ADD_CLONE -> AddCloneScreen(
                             apps = filteredInstallableApps,
-                            isLoading = isLoadingApps,
+                            isLoading = isLoadingHostApps,
                             userCount = userAppsCount,
                             systemCount = systemAppsCount,
                             allCount = hostApps.size,
@@ -531,6 +580,20 @@ fun PxCloneApp(
                 persistSnapshot(snapshot.copy(folders = updatedFolders, cloneMeta = newMap))
                 showToast("Folder \"$folderName\" dibuat & klon dipindahkan")
             },
+            onPinShortcut = {
+                val displayName = currentMeta.customName.ifBlank { latestItem.label }
+                ShortcutHelper.pinCloneShortcut(
+                    context = context,
+                    packageName = latestItem.packageName,
+                    userId = latestItem.userId,
+                    displayName = displayName,
+                    cloneNumber = latestItem.cloneNumber
+                ).onSuccess {
+                    showToast("Pintasan \"$displayName\" dikirim ke layar utama")
+                }.onFailure { err ->
+                    showToast(err.message ?: "Gagal membuat pintasan")
+                }
+            },
             onToggleCloneGms = { enable ->
                 isGmsBusy = true
                 scope.launch {
@@ -617,13 +680,7 @@ fun PxCloneApp(
             app = item,
             displayName = displayName,
             onDismiss = { selectedCloneForQuickMenu = null },
-            onLaunch = {
-                if (!virtualEngine.launchClone(item.packageName, item.userId)) {
-                    showToast("Gagal menjalankan $displayName")
-                } else {
-                    scope.launch { delay(800L); refreshVirtualClones() }
-                }
-            },
+            onLaunch = { launchCloneWithLockCheck(item) },
             onStop = {
                 scope.launch {
                     virtualEngine.stopClone(item.packageName, item.userId)

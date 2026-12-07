@@ -73,6 +73,7 @@ fun CloneMenuSheet(
     onDismiss: () -> Unit,
     onUpdateMeta: (CloneMeta) -> Unit,
     onCreateFolderAndMove: (String) -> Unit,
+    onPinShortcut: () -> Unit,
     onToggleCloneGms: (Boolean) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
@@ -198,6 +199,11 @@ fun CloneMenuSheet(
                     SheetOptionRow(s.optVault, if (meta.isHiddenInVault) s.active else "") {
                         onUpdateMeta(meta.copy(isHiddenInVault = !meta.isHiddenInVault))
                         onDismiss()
+                    }
+                    SheetDivider()
+                    SheetOptionRow(s.optPinShortcut, "") {
+                        onDismiss()
+                        onPinShortcut()
                     }
                     SheetDivider()
                     SheetOptionRow(s.optReclone, "") {
@@ -409,8 +415,8 @@ private fun VirtualDeviceIdentityDialog(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "$appName (#$cloneNumber)",
-                    fontSize = 12.sp,
+                    text = "$appName (#$cloneNumber) • Aktif saat klon dibuka",
+                    fontSize = 11.sp,
                     color = PxColors.TextMuted
                 )
 

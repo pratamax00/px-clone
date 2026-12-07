@@ -2,10 +2,12 @@ package com.pratamax.pxclone
 
 import android.app.Application
 import android.content.Context
+import com.pratamax.pxclone.core.engine.DeviceSpoofer
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.storage.PxStore
 import top.niunaijun.blackbox.BlackBoxCore
+import top.niunaijun.blackbox.app.configuration.AppLifecycleCallback
 import top.niunaijun.blackbox.app.configuration.ClientConfiguration
 import java.io.File
 
@@ -50,6 +52,23 @@ class PxCloneApplication : Application() {
         }
         runCatching {
             BlackBoxCore.get().doCreate()
+            BlackBoxCore.get().addAppLifecycleCallback(object : AppLifecycleCallback() {
+                override fun beforeCreateApplication(
+                    packageName: String?,
+                    processName: String?,
+                    context: Context?,
+                    userId: Int
+                ) {
+                    if (packageName.isNullOrBlank()) return
+                    runCatching {
+                        val key = "$packageName#$userId"
+                        val identity = PxStore(applicationContext).load().cloneMeta[key]?.deviceIdentity
+                        if (identity != null) {
+                            DeviceSpoofer.apply(identity)
+                        }
+                    }
+                }
+            })
             DiagnosticLogger.log("BCORE", "Virtual Container Engine aktif.")
         }.onFailure { err ->
             DiagnosticLogger.log("BCORE", "doCreate error: ${err.message}")

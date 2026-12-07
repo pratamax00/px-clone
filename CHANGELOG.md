@@ -2,6 +2,12 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.3.0] — 2026-12-07
+- **Dashboard Instan Tanpa Nunggu Scan Aplikasi HP:** Memisahkan `isLoadingClones` dan `isLoadingHostApps` di `PxCloneApp.kt` sehingga daftar klon di Dashboard tampil seketika tanpa menunggu pemindaian seluruh aplikasi sistem HP selesai.
+- **Spoof ID Perangkat Nyata (`DeviceSpoofer.kt`):** Profil `VirtualDeviceIdentity` kini disuntikkan otomatis ke `android.os.Build` (`MODEL`, `BRAND`, `MANUFACTURER`, `DEVICE`, `PRODUCT`, `ID`, `DISPLAY`, `FINGERPRINT`) saat proses klon dimulai via `AppLifecycleCallback` di `PxCloneApplication.kt`.
+- **Kunci Biometrik / PIN Nyata (`BiometricLockHelper.kt`):** Brankas Rahasia dan klon dengan `isLocked = true` kini dilindungi `BiometricPrompt` (sidik jari, face unlock, atau PIN/pola HP).
+- **Pintasan Layar Utama (`ShortcutHelper.kt`):** Tambah opsi **Buat Pintasan Layar Utama** di menu `⋮` untuk menaruh ikon klon langsung di Home Screen Android dan membukanya dalam sekali tap.
+
 ## [v0.2.11] — 2026-12-07
 - **Toggle GMS + Loading Spinner di Detail Klon (`⋮`):** Opsi GMS di `CloneMenuSheet` kini berupa Switch Toggle dengan spinner loading melingkar saat memproses pemasangan/penghapusan GMS.
 - **Tombol Disabled Tidak Bisa Diketuk:** Aksi `Hentikan Paksa` saat aplikasi tidak berjalan kini benar-benar nonaktif (`enabled = false`) dan berwarna redup.

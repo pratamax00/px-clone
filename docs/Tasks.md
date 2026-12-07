@@ -38,11 +38,11 @@ Status: **selesai**
 - [x] Perbaikan status berjalan via `BActivityManager.getRunningAppProcesses` + refresh `ON_RESUME`
 - [x] Modal `VirtualDeviceIdentity`, banner update floating in-app, dan logo geometris `PX`
 
-## Fase 4 — Kustomisasi Lanjutan & Keamanan
-Status: **berjalan / rencana**
-- [ ] Suntikkan `VirtualDeviceIdentity` ke hook runtime `Bcore` agar spoof perangkat aktif
-- [ ] Perlindungan PIN / `BiometricPrompt` untuk Brankas Rahasia dan klon terkunci (`isLocked`)
-- [ ] Pintasan Home Screen untuk membuka klon langsung dari launcher HP
+## Fase 4 — Kustomisasi Lanjutan & Keamanan (v0.3.0)
+Status: **berjalan**
+- [x] Suntikkan `VirtualDeviceIdentity` ke hook runtime `Bcore` (`AppLifecycleCallback` + `DeviceSpoofer.kt`)
+- [x] Perlindungan PIN / `BiometricPrompt` untuk Brankas Rahasia dan klon terkunci (`BiometricLockHelper.kt`)
+- [x] Pintasan Home Screen untuk membuka klon langsung dari launcher HP (`ShortcutHelper.kt`)
 - [ ] Mode multi-select di Dashboard (pindah folder, hentikan, hapus massal)
 - [ ] Re-clone tanpa hapus data login dan tag warna klon (`colorTagHex`)
 
