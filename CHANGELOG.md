@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.1] — 2026-12-07
+- **Perapian Bar Filter Folder & Urutkan:** Pill filter kini memiliki tinggi seragam `32dp` dengan border rapi, folder dapat di-scroll horizontal tanpa batas, dan dipisahkan garis vertikal tipis dari tombol `Urutkan` (`↕ Aktif` / `↕ A–Z` / `↕ #No`).
+
 ## [v0.4.0] — 2026-12-07
 - **R8 Minify + Resource Shrinking:** Mengaktifkan optimasi R8 (`isMinifyEnabled = true`, `isShrinkResources = true`) dengan aturan `-keep` khusus `Bcore`, `black.**`, dan `DeviceSpoofer` untuk memangkas ukuran APK & RAM DEX secara maksimal.
 - **Mode Pilih Banyak (Multi-Select):** Masuk dari opsi tekan lama (`Pilih Banyak`), centang beberapa klon sekaligus, lalu lakukan **Pindah Folder massal**, **Hentikan massal**, atau **Hapus massal** dari action bar bawah.

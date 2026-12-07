@@ -16,6 +16,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -265,24 +267,33 @@ fun DashboardScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState())
                 ) {
                     SmallPillTag(s.all, active = selectedFolder == null) { onSelectFolder(null) }
-                    folders.take(2).forEach { folder ->
+                    folders.forEach { folder ->
                         SmallPillTag(folder, active = selectedFolder == folder) {
                             onSelectFolder(if (selectedFolder == folder) null else folder)
                         }
                     }
                 }
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(18.dp)
+                        .background(PxColors.Divider)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 val sortLabel = when (sortMode) {
                     DashboardSortMode.RUNNING -> "↕ Aktif"
-                    DashboardSortMode.NAME -> "↕ A-Z"
+                    DashboardSortMode.NAME -> "↕ A–Z"
                     DashboardSortMode.NUMBER -> "↕ #No"
                 }
                 SmallPillTag(sortLabel, active = sortMode != DashboardSortMode.RUNNING) {

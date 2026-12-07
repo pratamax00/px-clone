@@ -12,8 +12,8 @@ android {
         applicationId = "com.pratamax.pxclone"
         minSdk = 24
         targetSdk = 28
-        versionCode = 19
-        versionName = "0.4.0"
+        versionCode = 20
+        versionName = "0.4.1"
 
         vectorDrawables {
             useSupportLibrary = true

@@ -243,19 +243,27 @@ fun SmallPillTag(
     active: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    Box(
+    Surface(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (active) PxColors.Primary else PxColors.Surface)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 5.dp)
+            .height(32.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick),
+        color = if (active) PxColors.Primary else PxColors.Surface,
+        shape = RoundedCornerShape(10.dp),
+        border = if (active) null else BorderStroke(1.dp, PxColors.Border)
     ) {
-        Text(
-            text = text,
-            fontSize = 11.sp,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (active) PxColors.OnPrimary else PxColors.TextSecondary
-        )
+        Box(
+            modifier = Modifier.padding(horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                maxLines = 1
+            )
+        }
     }
 }
 
