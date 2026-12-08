@@ -2,6 +2,10 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.2] — 2026-12-08
+- **Auto-Hapus Sisa APK Update:** Sisa berkas `*.apk` di cache internal (`cacheDir/updates/`) kini otomatis dibersihkan di background thread saat aplikasi dibuka setelah pembaruan.
+- **Notifikasi Snackbar Saat Sudah Versi Terbaru:** Menekan **Cek Pembaruan** di Setelan kini langsung menampilkan notifikasi Snackbar ringkas (seragam dengan `PX-Player` dan notifikasi hentikan sesi) tanpa membuka popup dialog baru ketika versi sudah terbaru.
+
 ## [v0.4.1] — 2026-12-07
 - **Perapian Bar Filter Folder & Urutkan:** Pill filter kini memiliki tinggi seragam `32dp` dengan border rapi, folder dapat di-scroll horizontal tanpa batas, dan dipisahkan garis vertikal tipis dari tombol `Urutkan` (`↕ Aktif` / `↕ A–Z` / `↕ #No`).
 
