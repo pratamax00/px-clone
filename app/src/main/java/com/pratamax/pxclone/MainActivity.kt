@@ -36,6 +36,7 @@ class MainActivity : FragmentActivity() {
         val repository = AppRepository(appCtx)
         store = PxStore(appCtx)
         val updater = GitHubUpdater(appCtx)
+        Thread { updater.cleanupCachedUpdates() }.start()
         virtualEngine = VirtualContainerEngine(appCtx)
 
         if (handleShortcutLaunch(intent)) {
