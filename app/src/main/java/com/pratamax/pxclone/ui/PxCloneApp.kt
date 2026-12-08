@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.BuildConfig
+import com.pratamax.pxclone.core.engine.CloneStorageInfo
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
 import com.pratamax.pxclone.core.engine.ShortcutHelper
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
@@ -72,6 +73,7 @@ import com.pratamax.pxclone.core.updater.ReleaseInfo
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.PxSplashScreen
+import com.pratamax.pxclone.ui.screens.ActiveClonesSheet
 import com.pratamax.pxclone.ui.screens.AddAppFilter
 import com.pratamax.pxclone.ui.screens.AddCloneScreen
 import com.pratamax.pxclone.ui.screens.BatchCloneDialog
@@ -118,6 +120,7 @@ fun PxCloneApp(
     var sortMode by remember { mutableStateOf(DashboardSortMode.RUNNING) }
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     var showBulkFolderPicker by remember { mutableStateOf(false) }
+    var showActiveClonesSheet by remember { mutableStateOf(false) }
     var isVaultMode by remember { mutableStateOf(false) }
     var addSearch by remember { mutableStateOf("") }
     var addFilter by remember { mutableStateOf(AddAppFilter.USER) }
@@ -349,14 +352,18 @@ fun PxCloneApp(
             }
             when (sortMode) {
                 DashboardSortMode.RUNNING -> filtered.sortedWith(
-                    compareByDescending<VirtualCloneItem> { it.isRunning }
+                    compareByDescending<VirtualCloneItem> { snapshot.cloneMeta[it.instanceKey]?.isPinned == true }
+                        .thenByDescending { it.isRunning }
                         .thenBy { (snapshot.cloneMeta[it.instanceKey]?.customName?.ifBlank { it.label } ?: it.label).lowercase(Locale.getDefault()) }
                 )
-                DashboardSortMode.NAME -> filtered.sortedBy {
-                    (snapshot.cloneMeta[it.instanceKey]?.customName?.ifBlank { it.label } ?: it.label).lowercase(Locale.getDefault())
-                }
+                DashboardSortMode.NAME -> filtered.sortedWith(
+                    compareByDescending<VirtualCloneItem> { snapshot.cloneMeta[it.instanceKey]?.isPinned == true }
+                        .thenBy { (snapshot.cloneMeta[it.instanceKey]?.customName?.ifBlank { it.label } ?: it.label).lowercase(Locale.getDefault()) }
+                )
                 DashboardSortMode.NUMBER -> filtered.sortedWith(
-                    compareBy<VirtualCloneItem> { it.cloneNumber }.thenBy { it.label.lowercase(Locale.getDefault()) }
+                    compareByDescending<VirtualCloneItem> { snapshot.cloneMeta[it.instanceKey]?.isPinned == true }
+                        .thenBy { it.cloneNumber }
+                        .thenBy { it.label.lowercase(Locale.getDefault()) }
                 )
             }
         }
@@ -514,13 +521,11 @@ fun PxCloneApp(
                             },
                             isVaultMode = isVaultMode,
                             onStopActiveClick = {
-                                scope.launch {
-                                    val stopped = virtualEngine.stopAllRunning(virtualClones)
-                                    refreshVirtualClones()
-                                    showToast(
-                                        if (stopped > 0) "$stopped aplikasi klon aktif dihentikan"
-                                        else "Tidak ada aplikasi klon yang berjalan"
-                                    )
+                                val runningCount = virtualClones.count { it.isRunning }
+                                if (runningCount == 0) {
+                                    showToast("Tidak ada aplikasi klon yang berjalan")
+                                } else {
+                                    showActiveClonesSheet = true
                                 }
                             },
                             onAddCloneClick = {
@@ -717,6 +722,26 @@ fun PxCloneApp(
                     }
                 }
             },
+            onLoadStorageInfo = {
+                virtualEngine.getCloneStorageInfo(latestItem.packageName, latestItem.userId)
+            },
+            onClearCache = {
+                scope.launch {
+                    val freed = virtualEngine.clearCloneCache(latestItem.packageName, latestItem.userId)
+                    showToast("Cache dibersihkan (${CloneStorageInfo.formatBytes(freed)} bebas)")
+                }
+            },
+            onResetData = {
+                scope.launch {
+                    val res = virtualEngine.resetCloneData(latestItem.packageName, latestItem.userId)
+                    refreshVirtualClones()
+                    res.onSuccess {
+                        showToast("Data ${latestItem.label} (#${latestItem.cloneNumber}) berhasil direset")
+                    }.onFailure { err ->
+                        showToast(err.message ?: "Gagal mereset data klon")
+                    }
+                }
+            },
             onToggleCloneGms = { enable ->
                 isGmsBusy = true
                 scope.launch {
@@ -798,12 +823,22 @@ fun PxCloneApp(
     }
 
     selectedCloneForQuickMenu?.let { item ->
-        val displayName = snapshot.cloneMeta[item.instanceKey]?.customName?.ifBlank { item.label } ?: item.label
+        val currentMeta = snapshot.cloneMeta[item.instanceKey] ?: CloneMeta(packageName = item.instanceKey)
+        val displayName = currentMeta.customName.ifBlank { item.label }
         CloneQuickActionDialog(
             app = item,
             displayName = displayName,
+            isPinned = currentMeta.isPinned,
             onDismiss = { selectedCloneForQuickMenu = null },
             onLaunch = { launchCloneWithLockCheck(item) },
+            onTogglePin = {
+                val nextPinned = !currentMeta.isPinned
+                val newMap = snapshot.cloneMeta.toMutableMap().apply {
+                    put(item.instanceKey, currentMeta.copy(isPinned = nextPinned))
+                }
+                persistSnapshot(snapshot.copy(cloneMeta = newMap))
+                showToast(if (nextPinned) "$displayName disematkan di atas" else "Sematan $displayName dilepas")
+            },
             onStop = {
                 scope.launch {
                     virtualEngine.stopClone(item.packageName, item.userId)
@@ -829,6 +864,36 @@ fun PxCloneApp(
                 }
             }
         )
+    }
+
+    if (showActiveClonesSheet) {
+        val runningClones = virtualClones.filter { it.isRunning }
+        if (runningClones.isEmpty()) {
+            showActiveClonesSheet = false
+        } else {
+            ActiveClonesSheet(
+                runningClones = runningClones,
+                cloneMetaMap = snapshot.cloneMeta,
+                repository = repository,
+                onDismiss = { showActiveClonesSheet = false },
+                onStopSingle = { item ->
+                    val name = snapshot.cloneMeta[item.instanceKey]?.customName?.ifBlank { item.label } ?: item.label
+                    scope.launch {
+                        virtualEngine.stopClone(item.packageName, item.userId)
+                        refreshVirtualClones()
+                        showToast("$name (#${item.cloneNumber}) dihentikan")
+                    }
+                },
+                onStopAll = {
+                    showActiveClonesSheet = false
+                    scope.launch {
+                        val stopped = virtualEngine.stopAllRunning(runningClones)
+                        refreshVirtualClones()
+                        showToast("$stopped aplikasi klon aktif dihentikan")
+                    }
+                }
+            )
+        }
     }
 
     if (showBulkFolderPicker) {

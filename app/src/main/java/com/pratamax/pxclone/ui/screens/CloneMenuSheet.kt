@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -53,6 +55,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.core.engine.CloneStorageInfo
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
@@ -76,6 +79,9 @@ fun CloneMenuSheet(
     onCreateFolderAndMove: (String) -> Unit,
     onPinShortcut: () -> Unit,
     onReclone: () -> Unit,
+    onLoadStorageInfo: suspend () -> CloneStorageInfo,
+    onClearCache: () -> Unit,
+    onResetData: () -> Unit,
     onToggleCloneGms: (Boolean) -> Unit,
     onClonePlusOne: () -> Unit,
     onBatchClone: () -> Unit,
@@ -91,10 +97,19 @@ fun CloneMenuSheet(
     var showNewFolderInPicker by remember { mutableStateOf(false) }
     var showColorPicker by remember { mutableStateOf(false) }
     var showDeviceIdDialog by remember { mutableStateOf(false) }
+    var showResetDataConfirm by remember { mutableStateOf(false) }
+    var storageRefreshNonce by remember { mutableIntStateOf(0) }
 
     val displayName = meta.customName.ifBlank { app.label }
     val appIcon by produceState<ImageBitmap?>(initialValue = null, key1 = app.packageName) {
         value = repository.loadAppIcon(app.packageName)
+    }
+    val storageInfo by produceState<CloneStorageInfo?>(
+        initialValue = null,
+        key1 = app.instanceKey,
+        key2 = storageRefreshNonce
+    ) {
+        value = onLoadStorageInfo()
     }
 
     ModalBottomSheet(
@@ -145,6 +160,10 @@ fun CloneMenuSheet(
                         Column {
                             Text(displayName, style = MaterialTheme.typography.titleMedium, color = PxColors.TextPrimary)
                             Text("Klon #${app.cloneNumber} • ${app.packageName}", fontSize = 11.sp, color = PxColors.TextMuted)
+                            val storageText = storageInfo?.let { info ->
+                                "Data ${CloneStorageInfo.formatBytes(info.dataBytes)} • Cache ${CloneStorageInfo.formatBytes(info.cacheBytes)}"
+                            } ?: "Menghitung penyimpanan..."
+                            Text(storageText, fontSize = 11.sp, color = PxColors.TextSecondary)
                         }
                     }
 
@@ -190,6 +209,15 @@ fun CloneMenuSheet(
             SectionLabel(s.secAppSettings)
             Surface(color = PxColors.SurfaceElevated, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Column {
+                    SheetOptionRow(
+                        title = "Sematkan di Atas (Pin ★)",
+                        trailing = if (meta.isPinned) s.active else s.off
+                    ) {
+                        val nextPinned = !meta.isPinned
+                        onUpdateMeta(meta.copy(isPinned = nextPinned))
+                        onMessage(if (nextPinned) "$displayName disematkan di atas" else "Sematkan dilepas")
+                    }
+                    SheetDivider()
                     SheetOptionRow(s.optMoveFolder, meta.folder.ifBlank { s.noFolder }) { showFolderPicker = true }
                     SheetDivider()
                     SheetOptionRow(s.optMemo, if (meta.memo.isBlank()) "—" else "✓") { showMemoDialog = true }
@@ -272,6 +300,25 @@ fun CloneMenuSheet(
                             onUpdateMeta(meta.copy(deviceIdentity = VirtualDeviceIdentity.random()))
                         }
                         showDeviceIdDialog = true
+                    }
+                    SheetDivider()
+                    val cacheBytes = storageInfo?.cacheBytes ?: 0L
+                    SheetOptionRow(
+                        title = "Bersihkan Cache Klon",
+                        trailing = CloneStorageInfo.formatBytes(cacheBytes),
+                        textColor = if (cacheBytes > 0L) PxColors.TextPrimary else PxColors.TextMuted.copy(alpha = 0.55f),
+                        enabled = cacheBytes > 0L
+                    ) {
+                        onClearCache()
+                        storageRefreshNonce++
+                    }
+                    SheetDivider()
+                    SheetOptionRow(
+                        title = "Reset Data Klon",
+                        trailing = storageInfo?.let { CloneStorageInfo.formatBytes(it.dataBytes) } ?: "",
+                        textColor = Color(0xFFF59E0B)
+                    ) {
+                        showResetDataConfirm = true
                     }
                     SheetDivider()
                     SheetOptionRow(
@@ -447,6 +494,56 @@ fun CloneMenuSheet(
         }
     }
 
+    if (showResetDataConfirm) {
+        Dialog(onDismissRequest = { showResetDataConfirm = false }) {
+            Surface(
+                color = PxColors.Surface,
+                shape = RoundedCornerShape(20.dp),
+                border = BorderStroke(1.dp, PxColors.Border)
+            ) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Reset Data Klon?",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = PxColors.TextPrimary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "Seluruh data login dan cache \"$displayName (#${app.cloneNumber})\" akan dihapus bersih tanpa menghapus klonnya.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = PxColors.TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Button(
+                            onClick = { showResetDataConfirm = false },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = PxColors.SurfaceElevated)
+                        ) { Text("Batal", color = PxColors.TextPrimary) }
+                        Button(
+                            onClick = {
+                                showResetDataConfirm = false
+                                onResetData()
+                                storageRefreshNonce++
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = PxColors.Destructive,
+                                contentColor = Color.White
+                            )
+                        ) { Text("Reset Data", fontWeight = FontWeight.SemiBold) }
+                    }
+                }
+            }
+        }
+    }
+
     if (showDeviceIdDialog) {
         val currentIdentity = meta.deviceIdentity ?: VirtualDeviceIdentity.random()
         VirtualDeviceIdentityDialog(
@@ -454,6 +551,16 @@ fun CloneMenuSheet(
             cloneNumber = app.cloneNumber,
             identity = currentIdentity,
             onDismiss = { showDeviceIdDialog = false },
+            onSelectPreset = { model, brand ->
+                val nextId = VirtualDeviceIdentity.fromPreset(model, brand)
+                onUpdateMeta(meta.copy(deviceIdentity = nextId))
+                onMessage("Profil diubah ke ${model.substringBefore(" (")}")
+            },
+            onResetDefault = {
+                onUpdateMeta(meta.copy(deviceIdentity = null))
+                showDeviceIdDialog = false
+                onMessage("Profil perangkat dikembalikan ke default HP")
+            },
             onRandomize = {
                 val nextId = VirtualDeviceIdentity.random()
                 onUpdateMeta(meta.copy(deviceIdentity = nextId))
@@ -469,6 +576,8 @@ private fun VirtualDeviceIdentityDialog(
     cloneNumber: Int,
     identity: VirtualDeviceIdentity,
     onDismiss: () -> Unit,
+    onSelectPreset: (String, String) -> Unit,
+    onResetDefault: () -> Unit,
     onRandomize: () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -477,7 +586,11 @@ private fun VirtualDeviceIdentityDialog(
             shape = RoundedCornerShape(22.dp),
             border = BorderStroke(1.dp, PxColors.Border)
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(
                     text = "Identitas Perangkat Virtual",
                     style = MaterialTheme.typography.titleLarge,
@@ -486,12 +599,55 @@ private fun VirtualDeviceIdentityDialog(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "$appName (#$cloneNumber) • Aktif saat klon dibuka",
+                    text = "$appName (#$cloneNumber) • Disuntikkan ke android.os.Build saat dibuka",
                     fontSize = 11.sp,
                     color = PxColors.TextMuted
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "PRESET PERANGKAT POPULER",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PxColors.TextMuted
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    VirtualDeviceIdentity.PRESETS.forEach { (model, brand) ->
+                        val shortName = model.substringBefore(" (")
+                        val isSelected = identity.model == model
+                        Surface(
+                            modifier = Modifier
+                                .height(30.dp)
+                                .clip(RoundedCornerShape(9.dp))
+                                .clickable { onSelectPreset(model, brand) },
+                            color = if (isSelected) PxColors.Primary else PxColors.SurfaceElevated,
+                            shape = RoundedCornerShape(9.dp),
+                            border = if (isSelected) null else BorderStroke(1.dp, PxColors.Border)
+                        ) {
+                            Box(
+                                modifier = Modifier.padding(horizontal = 10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = shortName,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                                    color = if (isSelected) PxColors.OnPrimary else PxColors.TextSecondary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
 
                 Surface(
                     color = PxColors.SurfaceElevated,
@@ -514,24 +670,24 @@ private fun VirtualDeviceIdentityDialog(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     val s = PxStr.current
                     Button(
                         onClick = onDismiss,
-                        modifier = Modifier.weight(0.9f).height(44.dp),
+                        modifier = Modifier.weight(0.85f).height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = PxColors.SurfaceElevated)
                     ) {
-                        Text(s.close, color = PxColors.TextPrimary, fontWeight = FontWeight.Medium)
+                        Text(s.close, color = PxColors.TextPrimary, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                     Button(
                         onClick = onRandomize,
-                        modifier = Modifier.weight(1.3f).height(44.dp),
+                        modifier = Modifier.weight(1.25f).height(44.dp),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PxColors.Primary,
@@ -546,6 +702,22 @@ private fun VirtualDeviceIdentityDialog(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(s.randomizeIdBtn, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onResetDefault)
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Gunakan Perangkat Asli (Nonaktifkan Spoof)",
+                        fontSize = 11.sp,
+                        color = PxColors.TextMuted
+                    )
                 }
             }
         }

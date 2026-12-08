@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -50,18 +51,22 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -357,6 +362,7 @@ fun DashboardScreen(
                         CloneListRowItem(
                             cloneNumber = app.cloneNumber,
                             isRunning = app.isRunning,
+                            isPinned = meta?.isPinned == true,
                             displayName = name,
                             subLabel = sub,
                             packageName = app.packageName,
@@ -392,6 +398,7 @@ fun DashboardScreen(
                         CloneGridTile(
                             cloneNumber = app.cloneNumber,
                             isRunning = app.isRunning,
+                            isPinned = meta?.isPinned == true,
                             displayName = meta?.customName?.ifBlank { app.label } ?: app.label,
                             subLabel = sub,
                             packageName = app.packageName,
@@ -555,6 +562,7 @@ fun DashboardScreen(
 private fun CloneGridTile(
     cloneNumber: Int,
     isRunning: Boolean,
+    isPinned: Boolean,
     displayName: String,
     subLabel: String,
     packageName: String,
@@ -632,6 +640,14 @@ private fun CloneGridTile(
                         color = if (isRunning) Color.Black else PxColors.BadgeIdleFg,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold
+                    )
+                }
+                if (isPinned) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = "Disematkan",
+                        tint = Color(0xFFF59E0B),
+                        modifier = Modifier.size(13.dp)
                     )
                 }
                 if (tagColor != null) {
@@ -726,6 +742,7 @@ private fun CloneGridTile(
 private fun CloneListRowItem(
     cloneNumber: Int,
     isRunning: Boolean,
+    isPinned: Boolean,
     displayName: String,
     subLabel: String,
     packageName: String,
@@ -795,6 +812,14 @@ private fun CloneListRowItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
+                    if (isPinned) {
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = "Disematkan",
+                            tint = Color(0xFFF59E0B),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
                     Text(
                         text = displayName,
                         fontSize = 14.sp,
@@ -1133,8 +1158,10 @@ private fun FloatingUpdateBanner(
 fun CloneQuickActionDialog(
     app: VirtualCloneItem,
     displayName: String,
+    isPinned: Boolean,
     onDismiss: () -> Unit,
     onLaunch: () -> Unit,
+    onTogglePin: () -> Unit,
     onStop: () -> Unit,
     onClonePlusOne: () -> Unit,
     onStartMultiSelect: () -> Unit,
@@ -1178,6 +1205,11 @@ fun CloneQuickActionDialog(
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
                         QuickMenuRow(s.quickClonePlusOne, PxColors.TextPrimary) { onDismiss(); onClonePlusOne() }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
+                        QuickMenuRow(
+                            if (isPinned) "Lepas Sematan (★)" else "Sematkan di Atas (★)",
+                            Color(0xFFF59E0B)
+                        ) { onDismiss(); onTogglePin() }
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
                         QuickMenuRow("Pilih Banyak", PxColors.TextPrimary) { onDismiss(); onStartMultiSelect() }
                         HorizontalDivider(modifier = Modifier.padding(horizontal = 14.dp), color = PxColors.Divider)
                         QuickMenuRow(s.quickDeleteClone, PxColors.Destructive) { onDismiss(); onDelete() }
@@ -1202,6 +1234,160 @@ private fun QuickMenuRow(
             .padding(horizontal = 16.dp, vertical = 13.dp)
     ) {
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = color)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ActiveClonesSheet(
+    runningClones: List<VirtualCloneItem>,
+    cloneMetaMap: Map<String, CloneMeta>,
+    repository: AppRepository,
+    onDismiss: () -> Unit,
+    onStopSingle: (VirtualCloneItem) -> Unit,
+    onStopAll: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = PxColors.SheetBg,
+        contentColor = PxColors.TextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 28.dp)
+        ) {
+            Text(
+                text = "Klon Sedang Berjalan (${runningClones.size})",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = PxColors.TextPrimary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "Hentikan satu per satu atau hentikan semua proses aktif sekaligus.",
+                fontSize = 12.sp,
+                color = PxColors.TextMuted
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                runningClones.forEach { item ->
+                    val name = cloneMetaMap[item.instanceKey]?.customName?.ifBlank { item.label } ?: item.label
+                    val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = item.packageName) {
+                        value = repository.loadAppIcon(item.packageName)
+                    }
+                    Surface(
+                        color = PxColors.SurfaceElevated,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, PxColors.Border),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (iconBitmap != null) {
+                                Image(
+                                    bitmap = iconBitmap!!,
+                                    contentDescription = name,
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(PxColors.Surface),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(PxIcons.Apps, contentDescription = null, tint = PxColors.TextMuted)
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "$name (#${item.cloneNumber})",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = PxColors.TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(6.dp)
+                                            .clip(CircleShape)
+                                            .background(PxColors.RunningGreen)
+                                    )
+                                    Text(
+                                        text = "Sedang berjalan",
+                                        fontSize = 11.sp,
+                                        color = PxColors.RunningGreen
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Surface(
+                                modifier = Modifier
+                                    .height(30.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .clickable { onStopSingle(item) },
+                                color = PxColors.Surface,
+                                shape = RoundedCornerShape(9.dp),
+                                border = BorderStroke(1.dp, PxColors.Border)
+                            ) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "Hentikan",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = PxColors.TextPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onStopAll,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(46.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = PxColors.Destructive,
+                    contentColor = Color.White
+                )
+            ) {
+                Text(
+                    text = "Hentikan Semua (${runningClones.size})",
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
     }
 }
 

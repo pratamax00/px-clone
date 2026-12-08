@@ -9,8 +9,29 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import top.niunaijun.blackbox.BlackBoxCore
 import top.niunaijun.blackbox.core.GmsCore
+import top.niunaijun.blackbox.core.env.BEnvironment
 import top.niunaijun.blackbox.fake.frameworks.BActivityManager
 import java.io.File
+import java.util.Locale
+
+@Immutable
+data class CloneStorageInfo(
+    val dataBytes: Long = 0L,
+    val cacheBytes: Long = 0L
+) {
+    val totalBytes: Long get() = dataBytes + cacheBytes
+
+    companion object {
+        fun formatBytes(bytes: Long): String {
+            if (bytes <= 0L) return "0 B"
+            val kb = bytes / 1024.0
+            if (kb < 1024.0) return String.format(Locale.US, "%.0f KB", kb)
+            val mb = kb / 1024.0
+            if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
+            return String.format(Locale.US, "%.2f GB", mb / 1024.0)
+        }
+    }
+}
 
 @Immutable
 data class VirtualCloneItem(
@@ -295,6 +316,77 @@ class VirtualContainerEngine(private val context: Context) {
                 throw IllegalStateException(res.msg ?: "Gagal memperbarui klon $packageName.")
             }
             DiagnosticLogger.log("RECLONE", "Berhasil memperbarui $packageName (slot #$userId) tanpa hapus data login")
+        }
+    }
+
+    suspend fun getCloneStorageInfo(packageName: String, userId: Int): CloneStorageInfo = withContext(Dispatchers.IO) {
+        runCatching {
+            val dataDir = BEnvironment.getDataDir(packageName, userId)
+            val deDataDir = BEnvironment.getDeDataDir(packageName, userId)
+            val extDataDir = BEnvironment.getExternalDataDir(packageName, userId)
+
+            val cacheDirs = listOf(
+                BEnvironment.getDataCacheDir(packageName, userId),
+                File(dataDir, "code_cache"),
+                BEnvironment.getExternalDataCacheDir(packageName, userId)
+            )
+
+            val cacheBytes = cacheDirs.sumOf { dirSize(it) }
+            val totalRaw = dirSize(dataDir) + dirSize(deDataDir) + dirSize(extDataDir)
+            val dataBytes = (totalRaw - cacheBytes).coerceAtLeast(0L)
+            CloneStorageInfo(dataBytes = dataBytes, cacheBytes = cacheBytes)
+        }.getOrDefault(CloneStorageInfo())
+    }
+
+    suspend fun clearCloneCache(packageName: String, userId: Int): Long = withContext(Dispatchers.IO) {
+        runCatching {
+            val dataDir = BEnvironment.getDataDir(packageName, userId)
+            val cacheDirs = listOf(
+                BEnvironment.getDataCacheDir(packageName, userId),
+                File(dataDir, "code_cache"),
+                BEnvironment.getExternalDataCacheDir(packageName, userId)
+            )
+            var freed = 0L
+            for (dir in cacheDirs) {
+                freed += dirSize(dir)
+                deleteChildren(dir)
+            }
+            DiagnosticLogger.log("STORAGE", "Cache $packageName (#$userId) dibersihkan (${CloneStorageInfo.formatBytes(freed)})")
+            freed
+        }.getOrDefault(0L)
+    }
+
+    suspend fun resetCloneData(packageName: String, userId: Int): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            runCatching { BlackBoxCore.get().stopPackage(packageName, userId) }
+            val dirs = listOf(
+                BEnvironment.getDataDir(packageName, userId),
+                BEnvironment.getDeDataDir(packageName, userId),
+                BEnvironment.getExternalDataDir(packageName, userId)
+            )
+            for (dir in dirs) {
+                deleteChildren(dir)
+            }
+            DiagnosticLogger.log("STORAGE", "Data klon $packageName (#$userId) direset bersih")
+        }
+    }
+
+    private fun dirSize(file: File?): Long {
+        if (file == null || !file.exists()) return 0L
+        if (file.isFile) return file.length()
+        val children = file.listFiles() ?: return 0L
+        var sum = 0L
+        for (c in children) {
+            sum += dirSize(c)
+        }
+        return sum
+    }
+
+    private fun deleteChildren(dir: File?) {
+        if (dir == null || !dir.exists() || !dir.isDirectory) return
+        val children = dir.listFiles() ?: return
+        for (c in children) {
+            runCatching { c.deleteRecursively() }
         }
     }
 

@@ -2,6 +2,12 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.5.0] — 2026-12-09
+- **Penyimpanan, Bersihkan Cache & Reset Data per Klon:** Menu `⋮` kini menampilkan ukuran `Data` & `Cache` ruang virtual tiap klon secara real-time, lengkap dengan tombol **Bersihkan Cache Klon** (tanpa logout) dan **Reset Data Klon** (dengan konfirmasi aman).
+- **Pin / Sematkan Klon Favorit (★):** Sematkan klon penting dari menu `⋮` atau tekan lama agar selalu tampil paling atas di Dashboard (dengan ikon bintang amber `★`) apa pun mode sortirnya.
+- **Sheet Kelola Klon Aktif:** Menekan tombol **Hentikan** di bottom bar kini membuka bottom sheet daftar klon yang sedang berjalan untuk menghentikan satu per satu atau klik **Hentikan Semua**.
+- **Preset Perangkat Nyata di Spoof ID (`DeviceSpoofer`):** Tambah 10 preset HP populer (*Galaxy S24 Ultra*, *Pixel 9 Pro*, *Xiaomi 14 Pro*, *OnePlus 12*, *ROG Phone 8*, *POCO F6 Pro*, *iQOO 12*, *Vivo X100 Pro*, *OPPO Find X7 Ultra*, *Nothing Phone 2*) yang bisa dipilih 1-tap + opsi kembalikan ke perangkat asli.
+
 ## [v0.4.5] — 2026-12-09
 - **Samakan Alur & Banner Pembaruan dengan PX-Player:** Menghapus ring progres putih palsu (`72%`) pada kartu update sebelum tombol **Perbarui** ditekan, serta menyamakan tombol **Cek Pembaruan** di Setelan agar saat versi baru ditemukan langsung kembali ke Dashboard menampilkan kartu update (dengan Snackbar notifikasi, tanpa popup dialog terpisah).
 

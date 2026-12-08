@@ -1,5 +1,6 @@
 package com.pratamax.pxclone
 
+import com.pratamax.pxclone.core.engine.CloneStorageInfo
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,7 +22,24 @@ class PxStoreAndUpdaterTest {
             "MAC harus 6 oktet hex",
             id.macAddress.matches(Regex("([0-9a-f]{2}:){5}[0-9a-f]{2}"))
         )
-        assertTrue("Build ID harus diawali TP1A.", id.buildId.startsWith("TP1A.220905.001."))
+        assertTrue("Build ID harus diawali UP1A.", id.buildId.startsWith("UP1A.231005.007."))
+    }
+
+    @Test
+    fun virtualDeviceIdentityFromPreset_matchesRequestedDevice() {
+        val (model, brand) = VirtualDeviceIdentity.PRESETS.first()
+        val id = VirtualDeviceIdentity.fromPreset(model, brand)
+        assertEquals(model, id.model)
+        assertEquals(brand, id.brand)
+        assertEquals(16, id.androidId.length)
+        assertEquals(15, id.imei.length)
+    }
+
+    @Test
+    fun cloneStorageFormatBytes_formatsCleanly() {
+        assertEquals("0 B", CloneStorageInfo.formatBytes(0L))
+        assertEquals("512 KB", CloneStorageInfo.formatBytes(512L * 1024L))
+        assertEquals("1.5 MB", CloneStorageInfo.formatBytes(1_572_864L))
     }
 
     @Test

@@ -17,18 +17,20 @@ data class VirtualDeviceIdentity(
     val buildId: String = "TP1A.220905.001.8483"
 ) {
     companion object {
-        private val presets = listOf(
-            "OnePlus 11 (CPH2449)" to "ONEPLUS (OnePlus)",
+        val PRESETS: List<Pair<String, String>> = listOf(
             "Galaxy S24 Ultra (SM-S928B)" to "SAMSUNG (Samsung)",
-            "Xiaomi 14 Pro (23116PN5BC)" to "XIAOMI (Xiaomi)",
             "Pixel 9 Pro (GEC77)" to "GOOGLE (Google)",
-            "Nothing Phone (2) (A065)" to "NOTHING (Nothing)",
+            "Xiaomi 14 Pro (23116PN5BC)" to "XIAOMI (Xiaomi)",
+            "OnePlus 12 (CPH2581)" to "ONEPLUS (OnePlus)",
+            "ROG Phone 8 (AI2401)" to "ASUS (Asus)",
             "POCO F6 Pro (23113RKC6G)" to "POCO (Xiaomi)",
-            "ROG Phone 8 (AI2401)" to "ASUS (Asus)"
+            "iQOO 12 (V2307A)" to "IQOO (vivo)",
+            "Vivo X100 Pro (V2324A)" to "VIVO (vivo)",
+            "OPPO Find X7 Ultra (PHY110)" to "OPPO (OPPO)",
+            "Nothing Phone (2) (A065)" to "NOTHING (Nothing)"
         )
 
-        fun random(): VirtualDeviceIdentity {
-            val (model, brand) = presets.random()
+        fun fromPreset(model: String, brand: String): VirtualDeviceIdentity {
             val hexChars = "0123456789abcdef"
             val androidId = (1..16).map { hexChars[Random.nextInt(hexChars.length)] }.joinToString("")
             val imei = "86" + (1..13).map { Random.nextInt(10) }.joinToString("")
@@ -37,8 +39,13 @@ data class VirtualDeviceIdentity(
             }
             val mac = macBytes.joinToString(":") { "%02x".format(it) }
             val buildNum = Random.nextInt(1000, 9999)
-            val buildId = "TP1A.220905.001.$buildNum"
+            val buildId = "UP1A.231005.007.$buildNum"
             return VirtualDeviceIdentity(model, brand, androidId, imei, mac, buildId)
+        }
+
+        fun random(): VirtualDeviceIdentity {
+            val (model, brand) = PRESETS.random()
+            return fromPreset(model, brand)
         }
     }
 }
@@ -50,6 +57,7 @@ data class CloneMeta(
     val folder: String = "",
     val colorTagHex: String = "",
     val memo: String = "",
+    val isPinned: Boolean = false,
     val isHiddenInVault: Boolean = false,
     val isLocked: Boolean = false,
     val deviceIdentity: VirtualDeviceIdentity? = null
@@ -114,6 +122,7 @@ class PxStore(context: Context) {
                 put("folder", meta.folder)
                 put("colorTagHex", meta.colorTagHex)
                 put("memo", meta.memo)
+                put("isPinned", meta.isPinned)
                 put("isHiddenInVault", meta.isHiddenInVault)
                 put("isLocked", meta.isLocked)
                 meta.deviceIdentity?.let { d ->
@@ -176,6 +185,7 @@ class PxStore(context: Context) {
                         folder = m.optString("folder", ""),
                         colorTagHex = m.optString("colorTagHex", ""),
                         memo = m.optString("memo", ""),
+                        isPinned = m.optBoolean("isPinned", false),
                         isHiddenInVault = m.optBoolean("isHiddenInVault", false),
                         isLocked = m.optBoolean("isLocked", false),
                         deviceIdentity = m.optJSONObject("deviceIdentity")?.let { d ->
