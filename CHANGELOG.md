@@ -2,6 +2,10 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.3] — 2026-12-09
+- **Perbaikan Ikon Tombol Sortir:** Mengganti karakter Unicode `↕` (yang tampil aneh di sebagian font Android) menjadi ikon vektor presisi `PxIcons.SwapVert` di samping label `Aktif` / `A–Z` / `#No`.
+- **Snackbar Notifikasi Lebih Lega & Terangkat:** Memperbesar kartu notifikasi Snackbar (`14sp`, padding lega, border halus, elevasi) serta mengangkat posisinya (`bottom = 78dp`) agar tampil jelas di atas bar navigasi bawah.
+
 ## [v0.4.2] — 2026-12-08
 - **Auto-Hapus Sisa APK Update:** Sisa berkas `*.apk` di cache internal (`cacheDir/updates/`) kini otomatis dibersihkan di background thread saat aplikasi dibuka setelah pembaruan.
 - **Notifikasi Snackbar Saat Sudah Versi Terbaru:** Menekan **Cek Pembaruan** di Setelan kini langsung menampilkan notifikasi Snackbar ringkas (seragam dengan `PX-Player` dan notifikasi hentikan sesi) tanpa membuka popup dialog baru ketika versi sudah terbaru.

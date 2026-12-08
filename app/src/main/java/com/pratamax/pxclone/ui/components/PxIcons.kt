@@ -151,6 +151,30 @@ object PxIcons {
         }
     }
 
+    val SwapVert: ImageVector by lazy {
+        icon("PxSwapVert") {
+            path(
+                stroke = SolidColor(Color.White),
+                strokeLineWidth = 2.1f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                // Up arrow on left
+                moveTo(8f, 17f)
+                lineTo(8f, 7f)
+                moveTo(4.75f, 10.25f)
+                lineTo(8f, 7f)
+                lineTo(11.25f, 10.25f)
+                // Down arrow on right
+                moveTo(16f, 7f)
+                lineTo(16f, 17f)
+                moveTo(12.75f, 13.75f)
+                lineTo(16f, 17f)
+                lineTo(19.25f, 13.75f)
+            }
+        }
+    }
+
     private inline fun icon(name: String, block: ImageVector.Builder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,

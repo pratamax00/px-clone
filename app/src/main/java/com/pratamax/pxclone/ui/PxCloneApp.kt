@@ -53,7 +53,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
 import com.pratamax.pxclone.core.engine.ShortcutHelper
@@ -400,7 +402,28 @@ fun PxCloneApp(
         ) {
             Scaffold(
                 containerColor = PxColors.Background,
-                snackbarHost = { SnackbarHost(snackbarHostState) }
+                snackbarHost = {
+                    SnackbarHost(
+                        hostState = snackbarHostState,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 78.dp)
+                    ) { data ->
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = PxColors.SurfaceElevated,
+                            border = BorderStroke(1.dp, PxColors.Border),
+                            shadowElevation = 8.dp
+                        ) {
+                            Text(
+                                text = data.visuals.message,
+                                color = PxColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                            )
+                        }
+                    }
+                }
             ) { innerPadding ->
                 AnimatedContent(
                     targetState = route,

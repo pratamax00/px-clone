@@ -241,8 +241,10 @@ fun CircleIconAction(
 fun SmallPillTag(
     text: String,
     active: Boolean = false,
+    leadingIcon: ImageVector? = null,
     onClick: () -> Unit = {}
 ) {
+    val fg = if (active) PxColors.OnPrimary else PxColors.TextSecondary
     Surface(
         modifier = Modifier
             .height(32.dp)
@@ -252,15 +254,24 @@ fun SmallPillTag(
         shape = RoundedCornerShape(10.dp),
         border = if (active) null else BorderStroke(1.dp, PxColors.Border)
     ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier.padding(horizontal = if (leadingIcon != null) 10.dp else 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+            if (leadingIcon != null) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = fg,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
             Text(
                 text = text,
                 fontSize = 12.sp,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                color = fg,
                 maxLines = 1
             )
         }

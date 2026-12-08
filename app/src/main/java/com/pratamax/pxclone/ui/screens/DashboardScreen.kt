@@ -292,11 +292,15 @@ fun DashboardScreen(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 val sortLabel = when (sortMode) {
-                    DashboardSortMode.RUNNING -> "↕ Aktif"
-                    DashboardSortMode.NAME -> "↕ A–Z"
-                    DashboardSortMode.NUMBER -> "↕ #No"
+                    DashboardSortMode.RUNNING -> "Aktif"
+                    DashboardSortMode.NAME -> "A–Z"
+                    DashboardSortMode.NUMBER -> "#No"
                 }
-                SmallPillTag(sortLabel, active = sortMode != DashboardSortMode.RUNNING) {
+                SmallPillTag(
+                    text = sortLabel,
+                    active = sortMode != DashboardSortMode.RUNNING,
+                    leadingIcon = PxIcons.SwapVert
+                ) {
                     val next = when (sortMode) {
                         DashboardSortMode.RUNNING -> DashboardSortMode.NAME
                         DashboardSortMode.NAME -> DashboardSortMode.NUMBER
