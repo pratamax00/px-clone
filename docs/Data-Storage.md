@@ -30,10 +30,10 @@ Diverifikasi dari `app/src/main/java/com/pratamax/pxclone/core/storage/PxStore.k
 | `packageName` | `String` | key map | Diisi `instanceKey` (`packageName#userId`). |
 | `customName` | `String` | `""` | Nama kustom klon. |
 | `folder` | `String` | `""` | Nama folder tujuan. |
-| `colorTagHex` | `String` | `""` | Tag warna klon (belum aktif di UI). |
+| `colorTagHex` | `String` | `""` | Tag warna klon (7 pilihan warna, tampil sebagai titik & border aksen). |
 | `memo` | `String` | `""` | Catatan akun milik pengguna. |
-| `isHiddenInVault` | `Boolean` | `false` | Status Brankas Rahasia. |
-| `isLocked` | `Boolean` | `false` | Flag kunci klon (verifikasi PIN/biometrik belum aktif). |
+| `isHiddenInVault` | `Boolean` | `false` | Status Brankas Rahasia (dilindungi `BiometricPrompt`). |
+| `isLocked` | `Boolean` | `false` | Kunci klon nyata via `BiometricPrompt` (sidik jari/PIN HP). |
 | `deviceIdentity` | `VirtualDeviceIdentity?` | `null` | Opsional; berisi `model`, `brand`, `androidId`, `imei`, `macAddress`, `buildId`. |
 
 ### `PxSettings`
