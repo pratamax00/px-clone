@@ -405,21 +405,21 @@ fun PxCloneApp(
                 snackbarHost = {
                     SnackbarHost(
                         hostState = snackbarHostState,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 78.dp)
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 112.dp)
                     ) { data ->
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(16.dp),
                             color = PxColors.SurfaceElevated,
-                            border = BorderStroke(1.dp, PxColors.Border),
-                            shadowElevation = 8.dp
+                            border = BorderStroke(1.2.dp, PxColors.Border),
+                            shadowElevation = 10.dp
                         ) {
                             Text(
                                 text = data.visuals.message,
                                 color = PxColors.TextPrimary,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)
                             )
                         }
                     }

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.4] — 2026-12-09
+- **Penyesuaian Ukuran & Posisi Snackbar:** Memperbesar kartu notifikasi Snackbar (`15sp` SemiBold, padding `20dp × 18dp`, radius `16dp`) dan mengangkat posisinya lebih tinggi (`bottom = 112dp`) agar jauh lebih lega dan mudah terbaca.
+
 ## [v0.4.3] — 2026-12-09
 - **Perbaikan Ikon Tombol Sortir:** Mengganti karakter Unicode `↕` (yang tampil aneh di sebagian font Android) menjadi ikon vektor presisi `PxIcons.SwapVert` di samping label `Aktif` / `A–Z` / `#No`.
 - **Snackbar Notifikasi Lebih Lega & Terangkat:** Memperbesar kartu notifikasi Snackbar (`14sp`, padding lega, border halus, elevasi) serta mengangkat posisinya (`bottom = 78dp`) agar tampil jelas di atas bar navigasi bawah.
