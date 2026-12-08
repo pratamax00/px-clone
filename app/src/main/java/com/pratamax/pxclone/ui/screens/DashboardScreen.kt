@@ -14,6 +14,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -943,18 +944,26 @@ private fun FloatingUpdateBanner(
                         .padding(start = 14.dp, top = 14.dp, end = 34.dp, bottom = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Left: 44dp progress ring wrapping mini PX icon
+                    // Left: 44dp ring wrapping mini PX icon (progress arc only when downloading)
                     Box(
                         modifier = Modifier.size(44.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator(
-                            progress = { if (isDownloading) progress.coerceIn(0.06f, 1f) else 0.72f },
-                            modifier = Modifier.size(44.dp),
-                            color = if (isDownloading) PxColors.RunningGreen else PxColors.Primary,
-                            trackColor = PxColors.Border,
-                            strokeWidth = 2.6.dp
-                        )
+                        if (isDownloading) {
+                            CircularProgressIndicator(
+                                progress = { progress.coerceIn(0.02f, 1f) },
+                                modifier = Modifier.size(44.dp),
+                                color = PxColors.RunningGreen,
+                                trackColor = PxColors.Border,
+                                strokeWidth = 2.6.dp
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .border(2.2.dp, PxColors.Border, CircleShape)
+                            )
+                        }
                         Surface(
                             modifier = Modifier.size(28.dp),
                             color = if (PxColors.IsDark) Color.Black else PxColors.Primary,

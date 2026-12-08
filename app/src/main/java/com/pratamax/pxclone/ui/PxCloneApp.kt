@@ -57,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.BuildConfig
 import com.pratamax.pxclone.core.engine.DiagnosticLogger
 import com.pratamax.pxclone.core.engine.ShortcutHelper
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
@@ -131,6 +132,8 @@ fun PxCloneApp(
     var floatingUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
     var isDownloadingFloatingUpdate by remember { mutableStateOf(false) }
     var floatingDownloadProgress by remember { mutableFloatStateOf(0f) }
+    var isCheckingUpdate by remember { mutableStateOf(false) }
+    var updateStatusMessage by remember { mutableStateOf<String?>(null) }
 
     val gmsSupported = remember { virtualEngine.isGmsSupported() }
     var gmsComponents by remember { mutableStateOf<List<VirtualCloneItem>>(emptyList()) }
@@ -578,9 +581,37 @@ fun PxCloneApp(
 
                         PxRoute.SETTINGS -> SettingsScreen(
                             settings = snapshot.settings,
-                            updater = updater,
                             gmsSupported = gmsSupported,
                             gmsComponents = gmsComponents,
+                            isCheckingUpdate = isCheckingUpdate,
+                            updateStatusMessage = updateStatusMessage,
+                            onCheckUpdate = {
+                                if (isCheckingUpdate) return@SettingsScreen
+                                scope.launch {
+                                    isCheckingUpdate = true
+                                    updateStatusMessage = "Memeriksa rilis terbaru di GitHub..."
+                                    updater.checkLatestRelease()
+                                        .onSuccess { release ->
+                                            isCheckingUpdate = false
+                                            if (release.isNewerThanCurrent && release.apkDownloadUrl != null) {
+                                                floatingUpdate = release
+                                                updateStatusMessage = "Versi baru ${release.tagName} tersedia!"
+                                                showToast("Pembaruan ${release.tagName} tersedia")
+                                                route = PxRoute.DASHBOARD
+                                            } else {
+                                                updateStatusMessage = "Sudah versi terbaru (v${BuildConfig.VERSION_NAME})"
+                                                showToast("Sudah versi terbaru (v${BuildConfig.VERSION_NAME})")
+                                            }
+                                        }
+                                        .onFailure { err ->
+                                            isCheckingUpdate = false
+                                            val msg = err.message ?: "Gagal memeriksa pembaruan"
+                                            DiagnosticLogger.log("UPDATER", msg)
+                                            updateStatusMessage = msg
+                                            showToast(msg)
+                                        }
+                                }
+                            },
                             onUpdateSettings = { newSettings ->
                                 persistSnapshot(snapshot.copy(settings = newSettings))
                             },

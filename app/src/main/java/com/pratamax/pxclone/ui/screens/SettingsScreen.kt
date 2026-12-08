@@ -67,9 +67,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     settings: PxSettings,
-    updater: GitHubUpdater,
     gmsSupported: Boolean,
     gmsComponents: List<VirtualCloneItem>,
+    isCheckingUpdate: Boolean,
+    updateStatusMessage: String?,
+    onCheckUpdate: () -> Unit,
     onUpdateSettings: (PxSettings) -> Unit,
     onResetSettings: () -> Unit,
     onExportBackup: () -> Unit,
@@ -78,17 +80,11 @@ fun SettingsScreen(
     onAction: (String) -> Unit
 ) {
     val s = PxStr.current
-    val scope = rememberCoroutineScope()
     var infoDialogContent by remember { mutableStateOf<Pair<String, String>?>(null) }
     var showLogDialog by remember { mutableStateOf(false) }
     var showGmsComponentsDialog by remember { mutableStateOf(false) }
     var showThemePicker by remember { mutableStateOf(false) }
     var showLanguagePicker by remember { mutableStateOf(false) }
-
-    var isCheckingUpdate by remember { mutableStateOf(false) }
-    var availableRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
-    var isDownloadingUpdate by remember { mutableStateOf(false) }
-    var downloadProgress by remember { mutableFloatStateOf(0f) }
 
     Column(
         modifier = Modifier
@@ -272,27 +268,12 @@ fun SettingsScreen(
             Column {
                 SettingRowItem(
                     title = s.checkUpdateTitle,
-                    subtitle = "v${BuildConfig.VERSION_NAME} (GitHub)",
+                    subtitle = updateStatusMessage ?: "v${BuildConfig.VERSION_NAME} (GitHub)",
                     badge = if (isCheckingUpdate) s.checkingBtn else s.checkUpdateBtn,
                     badgeBg = PxColors.SurfaceElevated,
                     badgeFg = PxColors.TextPrimary
                 ) {
-                    if (isCheckingUpdate) return@SettingRowItem
-                    isCheckingUpdate = true
-                    scope.launch {
-                        val result = updater.checkLatestRelease()
-                        isCheckingUpdate = false
-                        result.onSuccess { release ->
-                            if (release.isNewerThanCurrent) {
-                                availableRelease = release
-                            } else {
-                                onAction("Sudah versi terbaru (${release.tagName})")
-                            }
-                        }.onFailure { err ->
-                            DiagnosticLogger.log("UPDATER", err.message ?: "Update check failed")
-                            onAction(err.message ?: "Update check failed")
-                        }
-                    }
+                    if (!isCheckingUpdate) onCheckUpdate()
                 }
                 HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = PxColors.Divider)
                 SettingNavRowItem(
@@ -340,83 +321,6 @@ fun SettingsScreen(
                             contentColor = PxColors.OnPrimary
                         )
                     ) { Text("Mengerti", fontWeight = FontWeight.SemiBold) }
-                }
-            }
-        }
-    }
-
-    availableRelease?.let { release ->
-        Dialog(onDismissRequest = { if (!isDownloadingUpdate) availableRelease = null }) {
-            Surface(
-                color = PxColors.Surface,
-                shape = RoundedCornerShape(20.dp),
-                border = BorderStroke(1.dp, PxColors.Border)
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = if (release.isNewerThanCurrent) "Pembaruan Tersedia (${release.tagName})" else "Sudah Versi Terbaru (${release.tagName})",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PxColors.TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = release.changelog,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = PxColors.TextSecondary,
-                        maxLines = 8,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (isDownloadingUpdate) {
-                        Spacer(modifier = Modifier.height(14.dp))
-                        LinearProgressIndicator(
-                            progress = { downloadProgress },
-                            modifier = Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(999.dp)),
-                            color = PxColors.Primary,
-                            trackColor = PxColors.SurfaceElevated,
-                            strokeCap = StrokeCap.Round
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text("Mengunduh APK... ${(downloadProgress * 100).toInt()}%", fontSize = 11.sp, color = PxColors.TextMuted)
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (release.apkDownloadUrl != null && release.isNewerThanCurrent) {
-                        Button(
-                            enabled = !isDownloadingUpdate,
-                            onClick = {
-                                isDownloadingUpdate = true
-                                downloadProgress = 0f
-                                scope.launch {
-                                    val dl = updater.downloadApk(release.apkDownloadUrl) { p ->
-                                        downloadProgress = p
-                                    }
-                                    isDownloadingUpdate = false
-                                    dl.onSuccess { file ->
-                                        availableRelease = null
-                                        updater.launchApkInstaller(file)
-                                    }.onFailure { err ->
-                                        DiagnosticLogger.log("UPDATER", err.message ?: "Gagal download")
-                                        onAction(err.message ?: "Gagal mengunduh APK")
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PxColors.Primary,
-                                contentColor = PxColors.OnPrimary
-                            )
-                        ) { Text("Unduh & Pasang Sekarang", fontWeight = FontWeight.SemiBold) }
-                    } else {
-                        Button(
-                            onClick = { availableRelease = null },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = PxColors.Primary,
-                                contentColor = PxColors.OnPrimary
-                            )
-                        ) { Text("Tutup", fontWeight = FontWeight.SemiBold) }
-                    }
                 }
             }
         }

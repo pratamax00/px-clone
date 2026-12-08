@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.4.5] — 2026-12-09
+- **Samakan Alur & Banner Pembaruan dengan PX-Player:** Menghapus ring progres putih palsu (`72%`) pada kartu update sebelum tombol **Perbarui** ditekan, serta menyamakan tombol **Cek Pembaruan** di Setelan agar saat versi baru ditemukan langsung kembali ke Dashboard menampilkan kartu update (dengan Snackbar notifikasi, tanpa popup dialog terpisah).
+
 ## [v0.4.4] — 2026-12-09
 - **Penyesuaian Ukuran & Posisi Snackbar:** Memperbesar kartu notifikasi Snackbar (`15sp` SemiBold, padding `20dp × 18dp`, radius `16dp`) dan mengangkat posisinya lebih tinggi (`bottom = 112dp`) agar jauh lebih lega dan mudah terbaca.
 
