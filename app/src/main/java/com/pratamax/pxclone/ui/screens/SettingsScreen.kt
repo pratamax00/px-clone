@@ -283,7 +283,11 @@ fun SettingsScreen(
                         val result = updater.checkLatestRelease()
                         isCheckingUpdate = false
                         result.onSuccess { release ->
-                            availableRelease = release
+                            if (release.isNewerThanCurrent) {
+                                availableRelease = release
+                            } else {
+                                onAction("Sudah versi terbaru (${release.tagName})")
+                            }
                         }.onFailure { err ->
                             DiagnosticLogger.log("UPDATER", err.message ?: "Update check failed")
                             onAction(err.message ?: "Update check failed")
