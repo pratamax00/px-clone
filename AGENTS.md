@@ -1,6 +1,6 @@
 # AGENTS.md — Panduan Agent untuk PX-Clone
 
-File ini berisi aturan wajib bagi AI agent maupun kontributor yang bekerja di repo `pratamax00/px-clone`.
+File ini berisi aturan wajib bagi AI agent maupun kontributor yang bekerja di repo `pratamax00/px-clone`. Standar lintas produk PX Suite berada di `D:\Data Adit\project\px-standards\`.
 
 ## 1. Lingkungan & Batas
 
