@@ -2,6 +2,10 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.6.0] — 2026-12-09
+- **Katalog Spoof Perangkat Lengkap (18 Brand • 120+ Tipe HP):** Pemilih bertingkat **Brand → Tipe HP** dengan pencarian instan (*Samsung, Google, Xiaomi, POCO, Redmi, OPPO, Vivo, iQOO, OnePlus, Realme, ASUS/ROG, Nothing, Infinix, Tecno, Motorola, Sony, Honor, Huawei*) lengkap dengan kode model asli.
+- **Pengaturan Lanjutan (Advanced) Saat Membuat Klon Baru:** Kini di dialog tambah klon bisa langsung atur **Tipe HP (Spoof / Acak per klon / Asli)**, **Nama Klon Kustom**, **Folder Tujuan**, **Tag Warna**, **Sematkan di Atas (Pin ★)**, dan **Kunci Biometrik / PIN** sebelum klon dibuat.
+
 ## [v0.5.0] — 2026-12-09
 - **Penyimpanan, Bersihkan Cache & Reset Data per Klon:** Menu `⋮` kini menampilkan ukuran `Data` & `Cache` ruang virtual tiap klon secara real-time, lengkap dengan tombol **Bersihkan Cache Klon** (tanpa logout) dan **Reset Data Klon** (dengan konfirmasi aman).
 - **Pin / Sematkan Klon Favorit (★):** Sematkan klon penting dari menu `⋮` atau tekan lama agar selalu tampil paling atas di Dashboard (dengan ikon bintang amber `★`) apa pun mode sortirnya.

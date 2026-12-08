@@ -17,18 +17,12 @@ data class VirtualDeviceIdentity(
     val buildId: String = "TP1A.220905.001.8483"
 ) {
     companion object {
-        val PRESETS: List<Pair<String, String>> = listOf(
-            "Galaxy S24 Ultra (SM-S928B)" to "SAMSUNG (Samsung)",
-            "Pixel 9 Pro (GEC77)" to "GOOGLE (Google)",
-            "Xiaomi 14 Pro (23116PN5BC)" to "XIAOMI (Xiaomi)",
-            "OnePlus 12 (CPH2581)" to "ONEPLUS (OnePlus)",
-            "ROG Phone 8 (AI2401)" to "ASUS (Asus)",
-            "POCO F6 Pro (23113RKC6G)" to "POCO (Xiaomi)",
-            "iQOO 12 (V2307A)" to "IQOO (vivo)",
-            "Vivo X100 Pro (V2324A)" to "VIVO (vivo)",
-            "OPPO Find X7 Ultra (PHY110)" to "OPPO (OPPO)",
-            "Nothing Phone (2) (A065)" to "NOTHING (Nothing)"
-        )
+        val PRESETS: List<Pair<String, String>> by lazy {
+            DevicePresetCatalog.allModels.map { it.fullModel to it.fullBrand }
+        }
+
+        fun fromSpec(spec: DeviceModelSpec): VirtualDeviceIdentity =
+            fromPreset(spec.fullModel, spec.fullBrand)
 
         fun fromPreset(model: String, brand: String): VirtualDeviceIdentity {
             val hexChars = "0123456789abcdef"
@@ -43,10 +37,7 @@ data class VirtualDeviceIdentity(
             return VirtualDeviceIdentity(model, brand, androidId, imei, mac, buildId)
         }
 
-        fun random(): VirtualDeviceIdentity {
-            val (model, brand) = PRESETS.random()
-            return fromPreset(model, brand)
-        }
+        fun random(): VirtualDeviceIdentity = fromSpec(DevicePresetCatalog.randomModel())
     }
 }
 

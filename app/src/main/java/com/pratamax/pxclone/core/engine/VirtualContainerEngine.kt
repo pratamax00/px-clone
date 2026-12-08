@@ -133,17 +133,17 @@ class VirtualContainerEngine(private val context: Context) {
         count: Int,
         enableGms: Boolean = false,
         onStep: (Int, Int) -> Unit = { _, _ -> }
-    ): Result<Int> = withContext(Dispatchers.IO) {
+    ): Result<List<Int>> = withContext(Dispatchers.IO) {
         runCatching {
             val core = BlackBoxCore.get()
             val knownUsers = runCatching { core.users.map { it.id }.toMutableSet() }
                 .getOrDefault(mutableSetOf(0))
 
-            var created = 0
+            val createdUserIds = mutableListOf<Int>()
             var candidateUserId = 0
             var guard = 0
 
-            while (created < count && guard < count + 200) {
+            while (createdUserIds.size < count && guard < count + 200) {
                 guard++
                 if (!knownUsers.contains(candidateUserId)) {
                     runCatching { core.createUser(candidateUserId) }
@@ -155,7 +155,7 @@ class VirtualContainerEngine(private val context: Context) {
                 }.getOrDefault(false)
 
                 if (!alreadyInSlot) {
-                    onStep(created + 1, count)
+                    onStep(createdUserIds.size + 1, count)
                     val res = withTimeout(15_000L) {
                         core.installPackageAsUser(packageName, candidateUserId)
                     }
@@ -165,12 +165,12 @@ class VirtualContainerEngine(private val context: Context) {
                     if (enableGms && !isGmsInstalled(candidateUserId)) {
                         runCatching { GmsCore.installGApps(candidateUserId) }
                     }
-                    created++
+                    createdUserIds.add(candidateUserId)
                     DiagnosticLogger.log("VCLONE", "Berhasil klon $packageName ke slot #$candidateUserId")
                 }
                 candidateUserId++
             }
-            created
+            createdUserIds
         }
     }
 
@@ -179,7 +179,7 @@ class VirtualContainerEngine(private val context: Context) {
         count: Int,
         enableGms: Boolean = false,
         onStep: (Int, Int) -> Unit = { _, _ -> }
-    ): Result<Int> = withContext(Dispatchers.IO) {
+    ): Result<List<Int>> = withContext(Dispatchers.IO) {
         runCatching {
             val core = BlackBoxCore.get()
             val workDir = File(context.cacheDir, "imports").apply { mkdirs() }
@@ -197,11 +197,11 @@ class VirtualContainerEngine(private val context: Context) {
             val knownUsers = runCatching { core.users.map { it.id }.toMutableSet() }
                 .getOrDefault(mutableSetOf(0))
 
-            var created = 0
+            val createdUserIds = mutableListOf<Int>()
             var candidateUserId = 0
             var guard = 0
             try {
-                while (created < count && guard < count + 200) {
+                while (createdUserIds.size < count && guard < count + 200) {
                     guard++
                     if (!knownUsers.contains(candidateUserId)) {
                         runCatching { core.createUser(candidateUserId) }
@@ -209,7 +209,7 @@ class VirtualContainerEngine(private val context: Context) {
                     }
                     val alreadyInSlot = runCatching { core.isInstalled(pkgName, candidateUserId) }.getOrDefault(false)
                     if (!alreadyInSlot) {
-                        onStep(created + 1, count)
+                        onStep(createdUserIds.size + 1, count)
                         val res = withTimeout(25_000L) {
                             core.installPackageAsUser(tempApk, candidateUserId)
                         }
@@ -219,7 +219,7 @@ class VirtualContainerEngine(private val context: Context) {
                         if (enableGms && !isGmsInstalled(candidateUserId)) {
                             runCatching { GmsCore.installGApps(candidateUserId) }
                         }
-                        created++
+                        createdUserIds.add(candidateUserId)
                         DiagnosticLogger.log("VCLONE", "Berhasil impor $pkgName ke slot #$candidateUserId")
                     }
                     candidateUserId++
@@ -227,7 +227,7 @@ class VirtualContainerEngine(private val context: Context) {
             } finally {
                 tempApk.delete()
             }
-            created
+            createdUserIds
         }
     }
 

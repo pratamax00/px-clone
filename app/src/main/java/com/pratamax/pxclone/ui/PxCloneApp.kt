@@ -68,6 +68,7 @@ import com.pratamax.pxclone.core.storage.CloneMeta
 import com.pratamax.pxclone.core.storage.PxSettings
 import com.pratamax.pxclone.core.storage.PxSnapshot
 import com.pratamax.pxclone.core.storage.PxStore
+import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import com.pratamax.pxclone.core.updater.GitHubUpdater
 import com.pratamax.pxclone.core.updater.ReleaseInfo
 import com.pratamax.pxclone.data.AppRepository
@@ -77,6 +78,7 @@ import com.pratamax.pxclone.ui.screens.ActiveClonesSheet
 import com.pratamax.pxclone.ui.screens.AddAppFilter
 import com.pratamax.pxclone.ui.screens.AddCloneScreen
 import com.pratamax.pxclone.ui.screens.BatchCloneDialog
+import com.pratamax.pxclone.ui.screens.CloneCreationOptions
 import com.pratamax.pxclone.ui.screens.CloneMenuSheet
 import com.pratamax.pxclone.ui.screens.CloneQuickActionDialog
 import com.pratamax.pxclone.ui.screens.CreateFolderDialog
@@ -194,24 +196,60 @@ fun PxCloneApp(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    fun runVirtualClone(app: InstalledAppItem, count: Int, externalUri: Uri?, enableGms: Boolean) {
+    fun runVirtualClone(app: InstalledAppItem, options: CloneCreationOptions, externalUri: Uri?) {
+        val count = options.count.coerceAtLeast(1)
         scope.launch {
             cloningBannerText = "Menyiapkan 1/$count klon ${app.label}..."
             val result = if (externalUri != null) {
-                virtualEngine.cloneFromApkUri(externalUri, count, enableGms) { cur, tot ->
+                virtualEngine.cloneFromApkUri(externalUri, count, options.enableGms) { cur, tot ->
                     cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
                 }
             } else {
-                virtualEngine.cloneInstalledApp(app.packageName, count, enableGms) { cur, tot ->
+                virtualEngine.cloneInstalledApp(app.packageName, count, options.enableGms) { cur, tot ->
                     cloningBannerText = "Menyiapkan $cur/$tot klon ${app.label}..."
                 }
             }
             cloningBannerText = null
-            result.onSuccess { created ->
+            result.onSuccess { createdUserIds ->
+                val hasCustomMeta = options.customName.isNotBlank() ||
+                    options.folder.isNotBlank() ||
+                    options.colorTagHex.isNotBlank() ||
+                    options.isPinned ||
+                    options.isLocked ||
+                    options.devicePreset != null ||
+                    options.randomizeDevicePerClone
+
+                if (hasCustomMeta && createdUserIds.isNotEmpty()) {
+                    val newMetaMap = snapshot.cloneMeta.toMutableMap()
+                    createdUserIds.forEachIndexed { idx, uid ->
+                        val instanceKey = "${app.packageName}#$uid"
+                        val resolvedName = when {
+                            options.customName.isBlank() -> ""
+                            createdUserIds.size == 1 -> options.customName
+                            else -> "${options.customName} ${idx + 1}"
+                        }
+                        val resolvedIdentity = when {
+                            options.randomizeDevicePerClone -> VirtualDeviceIdentity.random()
+                            options.devicePreset != null -> VirtualDeviceIdentity.fromSpec(options.devicePreset)
+                            else -> null
+                        }
+                        newMetaMap[instanceKey] = CloneMeta(
+                            packageName = instanceKey,
+                            customName = resolvedName,
+                            folder = options.folder,
+                            colorTagHex = options.colorTagHex,
+                            isPinned = options.isPinned,
+                            isLocked = options.isLocked,
+                            deviceIdentity = resolvedIdentity
+                        )
+                    }
+                    persistSnapshot(snapshot.copy(cloneMeta = newMetaMap))
+                }
+
                 virtualClones = virtualEngine.listClones()
                 gmsComponents = virtualEngine.listGmsComponents()
                 route = PxRoute.DASHBOARD
-                showToast("Berhasil menambahkan $created klon ${app.label}")
+                showToast("Berhasil menambahkan ${createdUserIds.size} klon ${app.label}")
             }.onFailure { err ->
                 DiagnosticLogger.log("VCLONE", err.message ?: "Gagal klon")
                 showToast(err.message ?: "Gagal membuat klon virtual (cek Log Diagnostik)")
@@ -651,17 +689,18 @@ fun PxCloneApp(
         BatchCloneDialog(
             app = app,
             repository = repository,
+            folders = snapshot.folders,
             gmsSupported = gmsSupported,
             defaultEnableGms = snapshot.settings.defaultGmsForNewClones,
             onDismiss = {
                 selectedAppForBatch = null
                 selectedExternalApkUri = null
             },
-            onConfirm = { count, enableGms ->
+            onConfirm = { options ->
                 val extUri = selectedExternalApkUri
                 selectedAppForBatch = null
                 selectedExternalApkUri = null
-                runVirtualClone(app, count, extUri, enableGms)
+                runVirtualClone(app, options, extUri)
             }
         )
     }
@@ -762,7 +801,11 @@ fun PxCloneApp(
             onClonePlusOne = {
                 val hostItem = hostApps.find { it.packageName == latestItem.packageName }
                 if (hostItem != null) {
-                    runVirtualClone(hostItem, 1, null, snapshot.settings.defaultGmsForNewClones)
+                    runVirtualClone(
+                        hostItem,
+                        CloneCreationOptions(count = 1, enableGms = snapshot.settings.defaultGmsForNewClones),
+                        null
+                    )
                 } else {
                     scope.launch {
                         virtualEngine.cloneInstalledApp(

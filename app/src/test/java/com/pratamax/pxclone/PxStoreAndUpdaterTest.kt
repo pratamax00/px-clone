@@ -1,6 +1,7 @@
 package com.pratamax.pxclone
 
 import com.pratamax.pxclone.core.engine.CloneStorageInfo
+import com.pratamax.pxclone.core.storage.DevicePresetCatalog
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,6 +34,16 @@ class PxStoreAndUpdaterTest {
         assertEquals(brand, id.brand)
         assertEquals(16, id.androidId.length)
         assertEquals(15, id.imei.length)
+    }
+
+    @Test
+    fun devicePresetCatalog_hasRichBrandsAndSearchWorks() {
+        assertTrue("Harus ada minimal 15 brand", DevicePresetCatalog.brands.size >= 15)
+        assertTrue("Harus ada minimal 100 model", DevicePresetCatalog.allModels.size >= 100)
+        val samsungModels = DevicePresetCatalog.modelsForBrand("Samsung")
+        assertTrue("Samsung harus punya banyak model", samsungModels.size >= 10)
+        val rogSearch = DevicePresetCatalog.search("ROG")
+        assertTrue("Pencarian ROG harus menemukan ROG Phone", rogSearch.any { it.modelName.contains("ROG") })
     }
 
     @Test

@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -58,6 +62,8 @@ import androidx.compose.ui.window.Dialog
 import com.pratamax.pxclone.core.engine.CloneStorageInfo
 import com.pratamax.pxclone.core.engine.VirtualCloneItem
 import com.pratamax.pxclone.core.storage.CloneMeta
+import com.pratamax.pxclone.core.storage.DeviceModelSpec
+import com.pratamax.pxclone.core.storage.DevicePresetCatalog
 import com.pratamax.pxclone.core.storage.VirtualDeviceIdentity
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.ui.components.PxIcons
@@ -580,6 +586,8 @@ private fun VirtualDeviceIdentityDialog(
     onResetDefault: () -> Unit,
     onRandomize: () -> Unit
 ) {
+    var showFullPicker by remember { mutableStateOf(false) }
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             color = PxColors.Surface,
@@ -606,44 +614,36 @@ private fun VirtualDeviceIdentityDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "PRESET PERANGKAT POPULER",
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = PxColors.TextMuted
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showFullPicker = true },
+                    color = PxColors.SurfaceElevated,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, PxColors.Border)
                 ) {
-                    VirtualDeviceIdentity.PRESETS.forEach { (model, brand) ->
-                        val shortName = model.substringBefore(" (")
-                        val isSelected = identity.model == model
-                        Surface(
-                            modifier = Modifier
-                                .height(30.dp)
-                                .clip(RoundedCornerShape(9.dp))
-                                .clickable { onSelectPreset(model, brand) },
-                            color = if (isSelected) PxColors.Primary else PxColors.SurfaceElevated,
-                            shape = RoundedCornerShape(9.dp),
-                            border = if (isSelected) null else BorderStroke(1.dp, PxColors.Border)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 10.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = shortName,
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (isSelected) PxColors.OnPrimary else PxColors.TextSecondary,
-                                    maxLines = 1
-                                )
-                            }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Pilih Brand & Tipe HP",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = PxColors.TextPrimary
+                            )
+                            Text(
+                                text = "${DevicePresetCatalog.brands.size} brand • ${DevicePresetCatalog.allModels.size} tipe tersedia",
+                                fontSize = 11.sp,
+                                color = PxColors.TextMuted
+                            )
                         }
+                        Icon(PxIcons.ChevronRight, contentDescription = null, tint = PxColors.TextSecondary)
                     }
                 }
 
@@ -720,6 +720,267 @@ private fun VirtualDeviceIdentityDialog(
                     )
                 }
             }
+        }
+    }
+
+    if (showFullPicker) {
+        DevicePresetPickerDialog(
+            selectedFullModel = identity.model,
+            showRandomOption = false,
+            onDismiss = { showFullPicker = false },
+            onSelectDefault = {
+                showFullPicker = false
+                onResetDefault()
+            },
+            onSelectRandom = {
+                showFullPicker = false
+                onRandomize()
+            },
+            onSelectModel = { spec ->
+                showFullPicker = false
+                onSelectPreset(spec.fullModel, spec.fullBrand)
+            }
+        )
+    }
+}
+
+@Composable
+fun DevicePresetPickerDialog(
+    selectedFullModel: String?,
+    showRandomOption: Boolean = true,
+    isRandomSelected: Boolean = false,
+    onDismiss: () -> Unit,
+    onSelectDefault: () -> Unit,
+    onSelectRandom: () -> Unit,
+    onSelectModel: (DeviceModelSpec) -> Unit
+) {
+    var selectedBrand by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+
+    val filteredModels = remember(selectedBrand, searchQuery) {
+        DevicePresetCatalog.search(searchQuery, selectedBrand)
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            color = PxColors.Surface,
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, PxColors.Border)
+        ) {
+            Column(modifier = Modifier.padding(18.dp)) {
+                Text(
+                    text = "Pilih Brand & Tipe HP",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = PxColors.TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${DevicePresetCatalog.brands.size} brand • ${DevicePresetCatalog.allModels.size} tipe perangkat Android",
+                    fontSize = 11.sp,
+                    color = PxColors.TextMuted
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Quick mode row: Perangkat Asli & Acak Otomatis
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    val isDefaultActive = selectedFullModel == null && !isRandomSelected
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onSelectDefault),
+                        color = if (isDefaultActive) PxColors.Primary else PxColors.SurfaceElevated,
+                        shape = RoundedCornerShape(10.dp),
+                        border = if (isDefaultActive) null else BorderStroke(1.dp, PxColors.Border)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Perangkat Asli",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDefaultActive) PxColors.OnPrimary else PxColors.TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    if (showRandomOption) {
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable(onClick = onSelectRandom),
+                            color = if (isRandomSelected) PxColors.Primary else PxColors.SurfaceElevated,
+                            shape = RoundedCornerShape(10.dp),
+                            border = if (isRandomSelected) null else BorderStroke(1.dp, PxColors.Border)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Acak per Klon",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (isRandomSelected) PxColors.OnPrimary else PxColors.TextPrimary,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Search bar
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Cari model atau kode (mis. S24, ROG, POCO)...", fontSize = 12.sp, color = PxColors.TextMuted) },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.Search,
+                            contentDescription = null,
+                            tint = PxColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = PxColors.Background,
+                        unfocusedContainerColor = PxColors.Background,
+                        focusedBorderColor = PxColors.Primary,
+                        unfocusedBorderColor = PxColors.Border,
+                        focusedTextColor = PxColors.TextPrimary,
+                        unfocusedTextColor = PxColors.TextPrimary
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Step 1: Brand selector chips
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    BrandChip("Semua", selectedBrand == null) { selectedBrand = null }
+                    DevicePresetCatalog.brands.forEach { brand ->
+                        BrandChip(brand, selectedBrand == brand) { selectedBrand = brand }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Step 2: Model list for chosen brand
+                Surface(
+                    color = PxColors.Background,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, PxColors.Border),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 180.dp, max = 290.dp)
+                ) {
+                    if (filteredModels.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Tidak ada model yang cocok", fontSize = 12.sp, color = PxColors.TextMuted)
+                        }
+                    } else {
+                        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                            items(
+                                items = filteredModels,
+                                key = { "${it.brand}_${it.modelCode}_${it.modelName}" }
+                            ) { spec ->
+                                val isChosen = selectedFullModel == spec.fullModel && !isRandomSelected
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onSelectModel(spec) }
+                                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = spec.modelName,
+                                            fontSize = 13.sp,
+                                            fontWeight = if (isChosen) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isChosen) PxColors.RunningGreen else PxColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = "${spec.brand} • ${spec.modelCode}",
+                                            fontSize = 11.sp,
+                                            color = PxColors.TextMuted,
+                                            maxLines = 1
+                                        )
+                                    }
+                                    if (isChosen) {
+                                        Text("✓", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PxColors.RunningGreen)
+                                    }
+                                }
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    color = PxColors.Divider
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Button(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth().height(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = PxColors.SurfaceElevated)
+                ) {
+                    Text(PxStr.current.close, color = PxColors.TextPrimary, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrandChip(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .height(30.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .clickable(onClick = onClick),
+        color = if (active) PxColors.Primary else PxColors.SurfaceElevated,
+        shape = RoundedCornerShape(9.dp),
+        border = if (active) null else BorderStroke(1.dp, PxColors.Border)
+    ) {
+        Box(
+            modifier = Modifier.padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                color = if (active) PxColors.OnPrimary else PxColors.TextSecondary,
+                maxLines = 1
+            )
         }
     }
 }

@@ -1,9 +1,12 @@
 package com.pratamax.pxclone.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +21,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
@@ -38,6 +44,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -55,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.pratamax.pxclone.core.storage.DeviceModelSpec
 import com.pratamax.pxclone.data.AppRepository
 import com.pratamax.pxclone.data.InstalledAppItem
 import com.pratamax.pxclone.ui.components.AddFilterChip
@@ -296,21 +304,49 @@ private fun InstallableAppRow(
     }
 }
 
+@Immutable
+data class CloneCreationOptions(
+    val count: Int = 1,
+    val enableGms: Boolean = false,
+    val customName: String = "",
+    val folder: String = "",
+    val colorTagHex: String = "",
+    val isPinned: Boolean = false,
+    val isLocked: Boolean = false,
+    val devicePreset: DeviceModelSpec? = null,
+    val randomizeDevicePerClone: Boolean = false
+)
+
 @Composable
 fun BatchCloneDialog(
     app: InstalledAppItem,
     repository: AppRepository,
+    folders: List<String>,
     gmsSupported: Boolean,
     defaultEnableGms: Boolean,
     onDismiss: () -> Unit,
-    onConfirm: (Int, Boolean) -> Unit
+    onConfirm: (CloneCreationOptions) -> Unit
 ) {
     var countText by remember { mutableStateOf("1") }
     var enableGms by remember(defaultEnableGms) { mutableStateOf(defaultEnableGms && gmsSupported) }
+    var showAdvanced by remember { mutableStateOf(false) }
+    var customName by remember { mutableStateOf("") }
+    var selectedFolder by remember { mutableStateOf("") }
+    var selectedColorHex by remember { mutableStateOf("") }
+    var isPinned by remember { mutableStateOf(false) }
+    var isLocked by remember { mutableStateOf(false) }
+    var devicePreset by remember { mutableStateOf<DeviceModelSpec?>(null) }
+    var randomizeDevice by remember { mutableStateOf(false) }
+    var showDevicePicker by remember { mutableStateOf(false) }
+
     val count = countText.toIntOrNull()?.coerceAtLeast(1) ?: 1
 
     val iconBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = app.packageName) {
         value = repository.loadAppIcon(app.packageName)
+    }
+
+    val colorChoices = remember {
+        listOf("", "#22C55E", "#3B82F6", "#F59E0B", "#EF4444", "#A855F7", "#EC4899", "#06B6D4")
     }
 
     Dialog(onDismissRequest = onDismiss) {
@@ -320,7 +356,11 @@ fun BatchCloneDialog(
             border = BorderStroke(1.dp, PxColors.Border)
         ) {
             val s = PxStr.current
-            Column(modifier = Modifier.padding(20.dp)) {
+            Column(
+                modifier = Modifier
+                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
                 Text(s.batchTitle, style = MaterialTheme.typography.headlineSmall, color = PxColors.TextPrimary)
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(s.batchSub, style = MaterialTheme.typography.bodyMedium, color = PxColors.TextSecondary)
@@ -451,6 +491,244 @@ fun BatchCloneDialog(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Collapsible Advanced Settings toggle
+                val activeAdvancedCount = listOf(
+                    customName.isNotBlank(),
+                    selectedFolder.isNotBlank(),
+                    selectedColorHex.isNotBlank(),
+                    isPinned,
+                    isLocked,
+                    devicePreset != null || randomizeDevice
+                ).count { it }
+
+                Surface(
+                    color = PxColors.Background,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(
+                        1.dp,
+                        if (activeAdvancedCount > 0) PxColors.Primary.copy(alpha = 0.5f) else PxColors.Border
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { showAdvanced = !showAdvanced }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Pengaturan Lanjutan (Advanced)",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = PxColors.TextPrimary
+                            )
+                            Text(
+                                text = if (activeAdvancedCount > 0) {
+                                    "$activeAdvancedCount opsi aktif • Spoof HP, Folder, Pin, Kunci"
+                                } else {
+                                    "Tipe HP (Spoof ID), nama, folder, warna, pin, kunci"
+                                },
+                                fontSize = 11.sp,
+                                color = if (activeAdvancedCount > 0) PxColors.RunningGreen else PxColors.TextMuted
+                            )
+                        }
+                        Text(
+                            text = if (showAdvanced) "Tutup ▲" else "Buka ▼",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = PxColors.TextSecondary
+                        )
+                    }
+                }
+
+                AnimatedVisibility(visible = showAdvanced) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // 1. Spoof Device Picker (Brand -> Model)
+                        val deviceLabel = when {
+                            randomizeDevice -> "Acak per Klon (Otomatis)"
+                            devicePreset != null -> "${devicePreset!!.modelName} (${devicePreset!!.brand})"
+                            else -> "Perangkat Asli (Default)"
+                        }
+                        Surface(
+                            color = PxColors.Background,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, PxColors.Border),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { showDevicePicker = true }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Tipe HP (Spoof Perangkat)", fontSize = 11.sp, color = PxColors.TextMuted)
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = deviceLabel,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (devicePreset != null || randomizeDevice) PxColors.RunningGreen else PxColors.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Icon(PxIcons.ChevronRight, contentDescription = null, tint = PxColors.TextMuted)
+                            }
+                        }
+
+                        // 2. Custom Name
+                        OutlinedTextField(
+                            value = customName,
+                            onValueChange = { customName = it },
+                            label = { Text("Nama Klon Kustom (opsional)", fontSize = 11.sp) },
+                            placeholder = {
+                                Text(
+                                    if (count > 1) "Mis. Akun Kerja (otomatis 1..$count)" else "Mis. WA Bisnis",
+                                    fontSize = 12.sp,
+                                    color = PxColors.TextMuted
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = PxColors.Background,
+                                unfocusedContainerColor = PxColors.Background,
+                                focusedBorderColor = PxColors.Primary,
+                                unfocusedBorderColor = PxColors.Border,
+                                focusedTextColor = PxColors.TextPrimary,
+                                unfocusedTextColor = PxColors.TextPrimary
+                            )
+                        )
+
+                        // 3. Folder picker (if folders exist)
+                        if (folders.isNotEmpty()) {
+                            Column {
+                                Text("Folder Tujuan", fontSize = 11.sp, color = PxColors.TextMuted)
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    AddFilterChip("Tanpa Folder", selectedFolder.isBlank()) { selectedFolder = "" }
+                                    folders.forEach { folder ->
+                                        AddFilterChip(folder, selectedFolder == folder) { selectedFolder = folder }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 4. Tag Warna
+                        Column {
+                            Text("Tag Warna", fontSize = 11.sp, color = PxColors.TextMuted)
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                colorChoices.forEach { hex ->
+                                    val isChosen = selectedColorHex == hex
+                                    val fillColor = if (hex.isEmpty()) PxColors.SurfaceElevated
+                                    else Color(android.graphics.Color.parseColor(hex))
+                                    Box(
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(CircleShape)
+                                            .background(fillColor)
+                                            .border(
+                                                width = if (isChosen) 2.5.dp else 1.dp,
+                                                color = if (isChosen) PxColors.Primary else PxColors.Border,
+                                                shape = CircleShape
+                                            )
+                                            .clickable { selectedColorHex = hex },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (hex.isEmpty()) {
+                                            Text("×", fontSize = 11.sp, color = PxColors.TextMuted)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // 5. Pin & Lock toggles
+                        Surface(
+                            color = PxColors.Background,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, PxColors.Border),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isPinned = !isPinned }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Sematkan di Atas (Pin ★)",
+                                        fontSize = 12.sp,
+                                        color = PxColors.TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = isPinned,
+                                        onCheckedChange = { isPinned = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = PxColors.OnPrimary,
+                                            checkedTrackColor = PxColors.Primary,
+                                            uncheckedThumbColor = PxColors.TextMuted,
+                                            uncheckedTrackColor = PxColors.SurfaceElevated,
+                                            uncheckedBorderColor = Color.Transparent
+                                        )
+                                    )
+                                }
+                                HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp), color = PxColors.Divider)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { isLocked = !isLocked }
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Kunci Biometrik / PIN",
+                                        fontSize = 12.sp,
+                                        color = PxColors.TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Switch(
+                                        checked = isLocked,
+                                        onCheckedChange = { isLocked = it },
+                                        colors = SwitchDefaults.colors(
+                                            checkedThumbColor = PxColors.OnPrimary,
+                                            checkedTrackColor = PxColors.Primary,
+                                            uncheckedThumbColor = PxColors.TextMuted,
+                                            uncheckedTrackColor = PxColors.SurfaceElevated,
+                                            uncheckedBorderColor = Color.Transparent
+                                        )
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(18.dp))
 
                 Row(
@@ -463,7 +741,21 @@ fun BatchCloneDialog(
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
-                        onClick = { onConfirm(count, enableGms) },
+                        onClick = {
+                            onConfirm(
+                                CloneCreationOptions(
+                                    count = count,
+                                    enableGms = enableGms,
+                                    customName = customName.trim(),
+                                    folder = selectedFolder,
+                                    colorTagHex = selectedColorHex,
+                                    isPinned = isPinned,
+                                    isLocked = isLocked,
+                                    devicePreset = devicePreset,
+                                    randomizeDevicePerClone = randomizeDevice
+                                )
+                            )
+                        },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = PxColors.Primary,
@@ -475,5 +767,29 @@ fun BatchCloneDialog(
                 }
             }
         }
+    }
+
+    if (showDevicePicker) {
+        DevicePresetPickerDialog(
+            selectedFullModel = devicePreset?.fullModel,
+            showRandomOption = true,
+            isRandomSelected = randomizeDevice,
+            onDismiss = { showDevicePicker = false },
+            onSelectDefault = {
+                devicePreset = null
+                randomizeDevice = false
+                showDevicePicker = false
+            },
+            onSelectRandom = {
+                devicePreset = null
+                randomizeDevice = true
+                showDevicePicker = false
+            },
+            onSelectModel = { spec ->
+                devicePreset = spec
+                randomizeDevice = false
+                showDevicePicker = false
+            }
+        )
     }
 }
