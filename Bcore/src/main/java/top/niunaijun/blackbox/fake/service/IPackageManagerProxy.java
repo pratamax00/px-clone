@@ -416,6 +416,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String packageName = (String) args[1];
             
             
+            if (isNetworkPermission(permission)) {
+                return PackageManager.PERMISSION_GRANTED;
+            }
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "SimpleAudioPermissionHook: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -433,7 +437,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 return PackageManager.PERMISSION_GRANTED;
             }
             
-            
+            if (packageName != null && !packageName.equals(BlackBoxCore.getHostPkg())) {
+                args[1] = BlackBoxCore.getHostPkg();
+            }
             return method.invoke(who, args);
         }
     }
@@ -446,6 +452,10 @@ public class IPackageManagerProxy extends BinderInvocationStub {
             String packageName = (String) args[1];
             
             
+            if (isNetworkPermission(permission)) {
+                return PackageManager.PERMISSION_GRANTED;
+            }
+
             if (isAudioPermission(permission)) {
                 Slog.d(TAG, "CheckSelfPermission: Granting audio permission: " + permission + " to " + packageName);
                 return PackageManager.PERMISSION_GRANTED;
@@ -463,7 +473,9 @@ public class IPackageManagerProxy extends BinderInvocationStub {
                 return PackageManager.PERMISSION_GRANTED;
             }
             
-            
+            if (packageName != null && !packageName.equals(BlackBoxCore.getHostPkg())) {
+                args[1] = BlackBoxCore.getHostPkg();
+            }
             return method.invoke(who, args);
         }
     }
@@ -593,6 +605,15 @@ public class IPackageManagerProxy extends BinderInvocationStub {
         }
         
         return false;
+    }
+
+    private static boolean isNetworkPermission(String permission) {
+        if (permission == null) return false;
+        return permission.equals(android.Manifest.permission.INTERNET)
+                || permission.equals(android.Manifest.permission.ACCESS_NETWORK_STATE)
+                || permission.equals(android.Manifest.permission.ACCESS_WIFI_STATE)
+                || permission.equals(android.Manifest.permission.CHANGE_NETWORK_STATE)
+                || permission.equals(android.Manifest.permission.CHANGE_WIFI_STATE);
     }
 
     @ProxyMethod("setSplashScreenTheme")

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.6.2] — 2026-12-12
+- **Perbaikan `WebView` `net::ERR_CACHE_MISS` (Akun Meta / Login In-App):** Mengizinkan pengecekan izin jaringan (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`) dan meneruskan `packageName` host pada `IPackageManagerProxy.checkPermission` / `checkSelfPermission`, serta menormalkan suffix direktori `WebView.setDataDirectorySuffix` di `BActivityThread` (tanpa karakter `:`) agar halaman WebView di dalam aplikasi klon (seperti Akun Meta `accountscenter.meta.com`) dapat dimuat normal.
+
 ## [v0.6.1] — 2026-12-12
 - **Perbaikan Buka Tautan Eksternal & Account Center di Dalam Klon:** Menambahkan daftar browser host (Chrome, Samsung Internet, Firefox, Edge, Brave, Opera, Mi Browser, OPPO/ColorOS, Vivo, Via, dll.) ke `AppSystemEnv` `Bcore` serta fallback `ACTION_VIEW` bersih di `ActivityManagerCommonProxy` agar aplikasi klon (seperti Muse Account Center, OAuth, dan Chrome Custom Tabs) dapat membuka tautan web dengan lancar ke browser HP.
 
