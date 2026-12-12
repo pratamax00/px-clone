@@ -34,6 +34,30 @@ public class AppSystemEnv {
         
         sSystemPackages.add("com.huawei.webview");
 
+        // Host browsers & Custom Tabs providers so cloned apps can open external links / Account Center
+        sSystemPackages.add("com.android.chrome");
+        sSystemPackages.add("com.chrome.beta");
+        sSystemPackages.add("com.chrome.dev");
+        sSystemPackages.add("com.chrome.canary");
+        sSystemPackages.add("com.android.browser");
+        sSystemPackages.add("com.sec.android.app.sbrowser");
+        sSystemPackages.add("org.mozilla.firefox");
+        sSystemPackages.add("org.mozilla.firefox_beta");
+        sSystemPackages.add("com.microsoft.emmx");
+        sSystemPackages.add("com.brave.browser");
+        sSystemPackages.add("com.opera.browser");
+        sSystemPackages.add("com.opera.mini.native");
+        sSystemPackages.add("com.mi.globalbrowser");
+        sSystemPackages.add("com.heytap.browser");
+        sSystemPackages.add("com.coloros.browser");
+        sSystemPackages.add("com.vivo.browser");
+        sSystemPackages.add("com.UCMobile.intl");
+        sSystemPackages.add("com.duckduckgo.mobile.android");
+        sSystemPackages.add("com.kiwibrowser.browser");
+        sSystemPackages.add("com.yandex.browser");
+        sSystemPackages.add("com.vivaldi.browser");
+        sSystemPackages.add("mark.via.gp");
+
         
         sSystemPackages.add("com.coloros.safecenter");
 

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.6.1] — 2026-12-12
+- **Perbaikan Buka Tautan Eksternal & Account Center di Dalam Klon:** Menambahkan daftar browser host (Chrome, Samsung Internet, Firefox, Edge, Brave, Opera, Mi Browser, OPPO/ColorOS, Vivo, Via, dll.) ke `AppSystemEnv` `Bcore` serta fallback `ACTION_VIEW` bersih di `ActivityManagerCommonProxy` agar aplikasi klon (seperti Muse Account Center, OAuth, dan Chrome Custom Tabs) dapat membuka tautan web dengan lancar ke browser HP.
+
 ## [v0.6.0] — 2026-12-09
 - **Katalog Spoof Perangkat Lengkap (18 Brand • 120+ Tipe HP):** Pemilih bertingkat **Brand → Tipe HP** dengan pencarian instan (*Samsung, Google, Xiaomi, POCO, Redmi, OPPO, Vivo, iQOO, OnePlus, Realme, ASUS/ROG, Nothing, Infinix, Tecno, Motorola, Sony, Honor, Huawei*) lengkap dengan kode model asli.
 - **Pengaturan Lanjutan (Advanced) Saat Membuat Klon Baru:** Kini di dialog tambah klon bisa langsung atur **Tipe HP (Spoof / Acak per klon / Asli)**, **Nama Klon Kustom**, **Folder Tujuan**, **Tag Warna**, **Sematkan di Atas (Pin ★)**, dan **Kunci Biometrik / PIN** sebelum klon dibuat.

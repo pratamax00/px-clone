@@ -92,6 +92,24 @@ public class ActivityManagerCommonProxy {
                         BActivityThread.getUserId());
                 if (resolveInfo == null) {
                     intent.setPackage(origPackage);
+                    if (isExternalWebLink(intent)) {
+                        try {
+                            Object result = method.invoke(who, args);
+                            if (result instanceof Integer && ((Integer) result) < 0) {
+                                Slog.w(TAG, "External link returned status " + result + ", retrying clean host VIEW");
+                                if (launchCleanExternalLink(intent)) {
+                                    return 0;
+                                }
+                            }
+                            return result;
+                        } catch (Throwable err) {
+                            Slog.w(TAG, "Direct external link failed, retrying clean host VIEW: " + err.getMessage());
+                            if (launchCleanExternalLink(intent)) {
+                                return 0;
+                            }
+                            throw err;
+                        }
+                    }
                     return method.invoke(who, args);
                 }
             }
@@ -108,6 +126,42 @@ public class ActivityManagerCommonProxy {
                     StartActivityCompat.getFlags(args),
                     StartActivityCompat.getOptions(args));
             return 0;
+        }
+
+        private boolean isExternalWebLink(Intent intent) {
+            if (intent == null) return false;
+            Intent target = intent;
+            if (Intent.ACTION_CHOOSER.equals(intent.getAction())) {
+                Intent inner = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (inner != null) target = inner;
+            }
+            if (!Intent.ACTION_VIEW.equals(target.getAction())) return false;
+            Uri data = target.getData();
+            if (data == null || data.getScheme() == null) return false;
+            String scheme = data.getScheme().toLowerCase();
+            return "http".equals(scheme) || "https".equals(scheme)
+                    || "mailto".equals(scheme) || "tel".equals(scheme)
+                    || "market".equals(scheme);
+        }
+
+        private boolean launchCleanExternalLink(Intent intent) {
+            try {
+                Intent target = intent;
+                if (Intent.ACTION_CHOOSER.equals(intent.getAction())) {
+                    Intent inner = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                    if (inner != null) target = inner;
+                }
+                Uri data = target.getData();
+                if (data == null) return false;
+                Intent clean = new Intent(Intent.ACTION_VIEW, data);
+                clean.addCategory(Intent.CATEGORY_BROWSABLE);
+                clean.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                BlackBoxCore.getContext().startActivity(clean);
+                return true;
+            } catch (Throwable e) {
+                Slog.w(TAG, "Clean host external link fallback failed: " + e.getMessage());
+                return false;
+            }
         }
 
         private Intent getIntent(Object[] args) {
