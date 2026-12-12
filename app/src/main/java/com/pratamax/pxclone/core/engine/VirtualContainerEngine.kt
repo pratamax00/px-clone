@@ -325,16 +325,19 @@ class VirtualContainerEngine(private val context: Context) {
             val deDataDir = BEnvironment.getDeDataDir(packageName, userId)
             val extDataDir = BEnvironment.getExternalDataDir(packageName, userId)
 
-            val cacheDirs = listOf(
+            val virtualCacheDirs = listOf(
                 BEnvironment.getDataCacheDir(packageName, userId),
                 File(dataDir, "code_cache"),
                 BEnvironment.getExternalDataCacheDir(packageName, userId)
-            )
+            ) + collectWebViewCacheDirs(dataDir, packageName, userId, matchAllInDir = true)
 
-            val cacheBytes = cacheDirs.sumOf { dirSize(it) }
+            val hostWebViewCacheDirs = collectWebViewCacheDirs(context.dataDir, packageName, userId, matchAllInDir = false)
+
+            val virtualCacheBytes = virtualCacheDirs.sumOf { dirSize(it) }
+            val hostCacheBytes = hostWebViewCacheDirs.sumOf { dirSize(it) }
             val totalRaw = dirSize(dataDir) + dirSize(deDataDir) + dirSize(extDataDir)
-            val dataBytes = (totalRaw - cacheBytes).coerceAtLeast(0L)
-            CloneStorageInfo(dataBytes = dataBytes, cacheBytes = cacheBytes)
+            val dataBytes = (totalRaw - virtualCacheBytes).coerceAtLeast(0L)
+            CloneStorageInfo(dataBytes = dataBytes, cacheBytes = virtualCacheBytes + hostCacheBytes)
         }.getOrDefault(CloneStorageInfo())
     }
 
@@ -345,15 +348,57 @@ class VirtualContainerEngine(private val context: Context) {
                 BEnvironment.getDataCacheDir(packageName, userId),
                 File(dataDir, "code_cache"),
                 BEnvironment.getExternalDataCacheDir(packageName, userId)
-            )
+            ) + collectWebViewCacheDirs(dataDir, packageName, userId, matchAllInDir = true) +
+                collectWebViewCacheDirs(context.dataDir, packageName, userId, matchAllInDir = false)
+
             var freed = 0L
             for (dir in cacheDirs) {
                 freed += dirSize(dir)
-                deleteChildren(dir)
+                if (dir.name.startsWith("app_webview_") && dir.name.contains(":")) {
+                    runCatching { dir.deleteRecursively() }
+                } else {
+                    deleteChildren(dir)
+                }
             }
-            DiagnosticLogger.log("STORAGE", "Cache $packageName (#$userId) dibersihkan (${CloneStorageInfo.formatBytes(freed)})")
+            DiagnosticLogger.log("STORAGE", "Cache & WebView cache $packageName (#$userId) dibersihkan (${CloneStorageInfo.formatBytes(freed)})")
             freed
         }.getOrDefault(0L)
+    }
+
+    private fun collectWebViewCacheDirs(
+        rootDir: File?,
+        packageName: String,
+        userId: Int,
+        matchAllInDir: Boolean
+    ): List<File> {
+        if (rootDir == null || !rootDir.exists() || !rootDir.isDirectory) return emptyList()
+        val children = rootDir.listFiles() ?: return emptyList()
+        val newPrefix = "app_webview_${userId}_${packageName}"
+        val legacyPrefix = "app_webview_${userId}:${packageName}"
+        val cacheSubNames = listOf(
+            "Cache", "Code Cache", "GPUCache", "GrShaderCache", "ShaderCache",
+            "Default/Cache", "Default/Code Cache", "Default/GPUCache"
+        )
+        val result = mutableListOf<File>()
+        for (child in children) {
+            if (!child.isDirectory) continue
+            val name = child.name
+            val matches = if (matchAllInDir) {
+                name.startsWith("app_webview")
+            } else {
+                name.startsWith(newPrefix) || name.startsWith(legacyPrefix)
+            }
+            if (!matches) continue
+            if (name.startsWith(legacyPrefix)) {
+                result.add(child)
+            } else {
+                for (sub in cacheSubNames) {
+                    val subDir = File(child, sub)
+                    if (subDir.exists()) result.add(subDir)
+                }
+            }
+        }
+        return result
     }
 
     suspend fun resetCloneData(packageName: String, userId: Int): Result<Unit> = withContext(Dispatchers.IO) {

@@ -2,6 +2,9 @@
 
 Catatan perubahan resmi **PX-Clone**.
 
+## [v0.6.3] — 2026-12-12
+- **Bersihkan Cache Klon Kini Ikut Bersihkan Cache WebView:** Tombol **Bersihkan Cache Klon** yang sudah ada di menu `⋮` kini otomatis ikut menghitung & membersihkan cache internal `app_webview_*` (`Cache`, `Code Cache`, `GPUCache`, serta sisa folder WebView lama) tanpa menghapus sesi login, sehingga klon lama yang sempat kena `ERR_CACHE_MISS` bisa langsung pulih tanpa harus dihapus atau logout.
+
 ## [v0.6.2] — 2026-12-12
 - **Perbaikan `WebView` `net::ERR_CACHE_MISS` (Akun Meta / Login In-App):** Mengizinkan pengecekan izin jaringan (`INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`) dan meneruskan `packageName` host pada `IPackageManagerProxy.checkPermission` / `checkSelfPermission`, serta menormalkan suffix direktori `WebView.setDataDirectorySuffix` di `BActivityThread` (tanpa karakter `:`) agar halaman WebView di dalam aplikasi klon (seperti Akun Meta `accountscenter.meta.com`) dapat dimuat normal.
 
